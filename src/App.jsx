@@ -92,7 +92,7 @@ export default function App() {
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [editingItem, setEditingItem] = useState(null);
   const [selectedRecipe, setSelectedRecipe] = useState(null);
-  const [checkedIngredients, setCheckedIngredients] = useState({});
+  const [checkedIngredients, ] = useState({});
   const [copiedId, setCopiedId] = useState(null);
 
   const [formSpace, setFormSpace] = useState('library');
@@ -1120,8 +1120,7 @@ export default function App() {
                     return (
                       <li
                         key={idx}
-                        onClick={() =>
-                          setCheckedIngredients((onClick={() =>
+                        onClick={() =>                    
                         setCheckedIngredients((prev) => ({ ...prev, [idx]: !prev[idx] }))
                       }
                       className={`flex items-center gap-2.5 p-2.5 rounded-xl border text-sm cursor-pointer transition-all ${
