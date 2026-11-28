@@ -330,7 +330,7 @@ export default function App() {
               }`}
             >
               <Utensils className="w-4 h-4" />
-              המטבחון של עיינות
+              המתכונים שלנו
             </button>
           </div>
 
