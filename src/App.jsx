@@ -343,10 +343,10 @@ export default function App() {
             </div>
             <div>
               <h1 className="text-lg md:text-xl font-bold text-[#2C332E] leading-tight">
-                המרחב המשותף • קמפוס עיינות
+                המרחב המשותף • קמפוס עיינות • מחזור 2026
               </h1>
               <p className="text-xs text-[#6B756E]">
-                פסיכותרפיה גופנית נפשית מבוססת מיינדפולנס • מחזור 2026
+                פסיכותרפיה גופנית נפשית מבוססת מיינדפולנס
               </p>
             </div>
           </div>
