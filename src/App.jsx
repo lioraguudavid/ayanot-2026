@@ -283,7 +283,8 @@ export default function App() {
     if (navigator.share) {
       navigator.share({ title: item.title, text }).catch(() => {});
     } else {
-      window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank'); setCopiedId(item.id); setTimeout(() => setCopiedId(null), 2000); } };  const filteredItems = useMemo(() => { return items.filter((item) => { if (item.space !== activeSpace) return false;  if (searchQuery.trim()) { const q = searchQuery.toLowerCase(); const hay = `${item.title || ''} ${item.creator \vert{}\vert{} ''}${item.note || ''} ${ item.recommendedBy \vert{}\vert{} '' }${item.course || ''}`.toLowerCase();
+      window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank'); setCopiedId(item.id); setTimeout(() => setCopiedId(null), 2000); } };  const filteredItems = useMemo(() => { return items.filter((item) => { if (item.space !== activeSpace) return false;  if (searchQuery.trim()) { const q = searchQuery.toLowerCase(); 
+                                                                                                                                                                                                                                                                                                     const hay = `${item.title || ''} ${item.creator || ''} ${item.note || ''} ${item.recommendedBy || ''} ${item.course || ''}`.toLowerCase();
         if (!hay.includes(q)) return false;
       }
 
