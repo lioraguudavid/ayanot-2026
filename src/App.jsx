@@ -130,7 +130,7 @@ export default function App() {
       (error) => {
         console.error('Firestore error:', error);
         setDbError(
-          'לא הצלחנו להתחבר למסד הנתונים. ודאי שב-Firebase הגדרת Firestore במצב Test Mode.'
+          'לא הצלחנו להתחבר למסד הנתונים. ודאי שכללי הגישה ב-Firestore מאפשרים קריאה וכתיבה.'
         );
         setLoading(false);
       }
@@ -272,9 +272,10 @@ export default function App() {
   const handleShareWhatsApp = (item) => {
     const text =
       item.space === 'kitchen'
-        ? `🍲 *מתכון מהמטבחון של עיינות:* ${item.title}\n${
+        ? `🍲 *המתכונים שלנו:* ${item.title}\n${
             item.note ? item.note + '\n' : ''
-          }לצפייה במתכון המלא באתר המחזור: ${window.location.href}` : `🌿 *המלצה מקמפוס עיינות (${item.course}):*\n*${item.title}*${
+          }לצפייה במתכון המלא באתר המחזור: ${window.location.href}`
+        : `🌿 *המלצה מקמפוס עיינות (${item.course}):*\n*${item.title}*${
             item.creator ? ` - ${item.creator}` : ''
           }\n${item.note ? item.note + '\n' : ''}${
             item.url ? item.url : window.location.href
@@ -283,8 +284,21 @@ export default function App() {
     if (navigator.share) {
       navigator.share({ title: item.title, text }).catch(() => {});
     } else {
-      window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank'); setCopiedId(item.id); setTimeout(() => setCopiedId(null), 2000); } };  const filteredItems = useMemo(() => { return items.filter((item) => { if (item.space !== activeSpace) return false;  if (searchQuery.trim()) { const q = searchQuery.toLowerCase(); 
-                                                                                                                                                                                                                                                                                                     const hay = `${item.title || ''} ${item.creator || ''} ${item.note || ''} ${item.recommendedBy || ''} ${item.course || ''}`.toLowerCase();
+      window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank');
+      setCopiedId(item.id);
+      setTimeout(() => setCopiedId(null), 2000);
+    }
+  };
+
+  const filteredItems = useMemo(() => {
+    return items.filter((item) => {
+      if (item.space !== activeSpace) return false;
+
+      if (searchQuery.trim()) {
+        const q = searchQuery.toLowerCase();
+        const hay = `${item.title || ''} ${item.creator || ''} ${item.note || ''} ${
+          item.recommendedBy || ''
+        } ${item.course || ''}`.toLowerCase();
         if (!hay.includes(q)) return false;
       }
 
@@ -454,40 +468,4 @@ export default function App() {
                 </div>
               )}
 
-              <div className="flex items-center gap-2 overflow-x-auto pt-1 border-t border-[#F0EBE1] no-scrollbar">
-                {STUDY_CATEGORIES.map((cat) => {
-                  const Icon = cat.icon;
-                  return (
-                    <button
-                      key={cat.id}
-                      onClick={() => setSelectedCategory(cat.id)}
-                      className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold shrink-0 transition-all ${
-                        selectedCategory === cat.id
-                          ? 'bg-[#2C332E] text-white'
-                          : 'text-[#5C665F] hover:bg-[#F2EDE4]'
-                      }`}
-                    >
-                      <Icon className="w-3.5 h-3.5" />
-                      {cat.label}
-                    </button>
-                  );
-                })}
-              </div>
-            </>
-          ) : (
-            <div className="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar">
-              <button
-                onClick={() => setSelectedDietTag('all')}
-                className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold shrink-0 transition-all ${
-                  selectedDietTag === 'all'
-                    ? 'bg-[#B86B35] text-white'
-                    : 'bg-[#F2EDE4] text-[#5C665F]'
-                }`}
-              >
-                כל המתכונים
-              </button>
-              {DIETARY_TAGS.map((tag) => (
-                <button
-                  key={tag}
-                  onClick={() => setSelectedDietTag(tag)}
-                  className={`px-3.5 py-1
+              <div className="flex items-center gap-2
