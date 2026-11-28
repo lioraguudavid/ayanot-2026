@@ -397,34 +397,34 @@ export default function App() {
                 </button>
               </div>
 
-              {selectedYear !== 'all' && (
-                <div className="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar">
-                  <span className="text-xs font-semibold text-[#6B756E] shrink-0">קורס:</span>
-                  {YEARS_AND_COURSES[selectedYear].map((course) => (
-                    <button
-                      key={course}
-                      onClick={() => setSelectedCourse(course)}
-                      className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold shrink-0 transition-all ${
-                        selectedCourse === course
-                          ? 'bg-[#E3ECE7] text-[#2F4F41] border border-[#4A6B5D]/30'
-                          : 'bg-[#FAF8F5] text-[#5C665F] border border-[#E6E0D6] hover:bg-[#F2EDE4]'
-                      }`}
-                    >
-                      {course}
-                    </button>
-                  ))}
-                  <button
-                    onClick={() => setSelectedCourse('all')}
-                    className={`px-3.5 py-1.5 rounded-xl text-xs font-medium shrink-0 transition-all ${
-                      selectedCourse === 'all'
-                        ? 'bg-[#E3ECE7] text-[#2F4F41] border border-[#4A6B5D]/30'
-                        : 'text-[#6B756E] hover:text-[#2C332E]'
-                    }`}
-                  >
-                    כל הקורסים בשנה
-                  </button>
-                </div>
-              )}
+             {selectedYear !== 'all' && (
+  <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-2 pb-1">
+    <span className="text-xs font-semibold text-[#6B756E] shrink-0">קורס:</span>
+    {YEARS_AND_COURSES[selectedYear].map((course) => (
+      <button
+        key={course}
+        onClick={() => setSelectedCourse(course)}
+        className={`w-full sm:w-auto text-right sm:text-center px-3.5 py-2 sm:py-1.5 rounded-xl text-xs font-semibold transition-all ${
+          selectedCourse === course
+            ? 'bg-[#E3ECE7] text-[#2F4F41] border border-[#4A6B5D]/30'
+            : 'bg-[#FAF8F5] text-[#5C665F] border border-[#E6E0D6] hover:bg-[#F2EDE4]'
+        }`}
+      >
+        {course}
+      </button>
+    ))}
+    <button
+      onClick={() => setSelectedCourse('all')}
+      className={`w-full sm:w-auto text-right sm:text-center px-3.5 py-2 sm:py-1.5 rounded-xl text-xs font-medium transition-all ${
+        selectedCourse === 'all'
+          ? 'bg-[#E3ECE7] text-[#2F4F41] border border-[#4A6B5D]/30'
+          : 'text-[#6B756E] hover:text-[#2C332E]'
+      }`}
+    >
+      כל הקורסים בשנה
+    </button>
+  </div>
+)}
 
               <div className="flex items-center gap-2 overflow-x-auto pt-1 border-t border-[#F0EBE1] no-scrollbar">
                 {STUDY_CATEGORIES.map((cat) => {
