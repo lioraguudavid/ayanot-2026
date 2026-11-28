@@ -74,6 +74,13 @@ const DIETARY_TAGS = [
   'מהיר להכנה',
 ];
 
+const CATEGORY_BADGE_STYLES = {
+  book: 'text-[#1F6F5B] bg-[#E8F4F0] border-[#C9E4DB]',
+  youtube: 'text-[#C2412D] bg-[#FDEEEB] border-[#F6D0C8]',
+  spotify: 'text-[#1E7A56] bg-[#E7F6F0] border-[#C3E9D9]',
+  material: 'text-[#355C7D] bg-[#EBF2F8] border-[#C8DDF0]',
+};
+
 export default function App() {
   const [activeSpace, setActiveSpace] = useState('library');
   const [items, setItems] = useState([]);
@@ -92,7 +99,7 @@ export default function App() {
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [editingItem, setEditingItem] = useState(null);
   const [selectedRecipe, setSelectedRecipe] = useState(null);
-  const [checkedIngredients, ] = useState({});
+  const [checkedIngredients, setCheckedIngredients] = useState({});
   const [copiedId, setCopiedId] = useState(null);
 
   const [formSpace, setFormSpace] = useState('library');
@@ -333,31 +340,52 @@ export default function App() {
     );
   };
 
+  const isKitchen = activeSpace === 'kitchen';
+
   return (
-    <div className="min-h-screen bg-[#FAF8F5] text-[#2C332E] pb-24 md:pb-12">
-      <header className="bg-white/90 backdrop-blur-md border-b border-[#E6E0D6] sticky top-0 z-30">
+    <div
+      className={`min-h-screen text-[#232A26] pb-28 md:pb-14 transition-colors duration-300 ${
+        isKitchen
+          ? 'bg-gradient-to-b from-[#FFF7EE] via-[#FCF8F3] to-[#F7ECE0]'
+          : 'bg-gradient-to-b from-[#EEF7F4] via-[#F7FAF9] to-[#ECF4F1]'
+      }`}
+    >
+      <header className="bg-white/95 backdrop-blur-md border-b border-[#E2E8E5] sticky top-0 z-30 shadow-[0_2px_12px_rgba(35,42,38,0.04)]">
+        <div
+          className={`h-1.5 w-full transition-colors duration-300 ${
+            isKitchen ? 'bg-[#C85A28]' : 'bg-[#1F6F5B]'
+          }`}
+        />
         <div className="max-w-5xl mx-auto px-4 py-3.5 flex items-center justify-between gap-3">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-2xl bg-[#4A6B5D] text-white flex items-center justify-center shadow-sm shrink-0">
-              <GraduationCap className="w-5 h-5" />
+            <div
+              className={`w-11 h-11 rounded-2xl text-white flex items-center justify-center shadow-sm shrink-0 transition-colors duration-300 ${
+                isKitchen ? 'bg-[#C85A28]' : 'bg-[#1F6F5B]'
+              }`}
+            >
+              {isKitchen ? (
+                <Utensils className="w-5 h-5" />
+              ) : (
+                <GraduationCap className="w-5 h-5" />
+              )}
             </div>
             <div>
-              <h1 className="text-lg md:text-xl font-bold text-[#2C332E] leading-tight">
+              <h1 className="text-lg md:text-xl font-bold text-[#232A26] leading-tight">
                 המרחב המשותף • קמפוס עיינות • מחזור 2026
               </h1>
-              <p className="text-xs text-[#6B756E]">
+              <p className="text-xs text-[#5E6A64] mt-0.5">
                 פסיכותרפיה גופנית נפשית מבוססת מיינדפולנס
               </p>
             </div>
           </div>
 
-          <div className="hidden md:flex items-center bg-[#F2EDE4] p-1 rounded-xl">
+          <div className="hidden md:flex items-center bg-[#F1F4F3] p-1 rounded-2xl border border-[#DCE4E0]">
             <button
               onClick={() => setActiveSpace('library')}
-              className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold transition-all ${
+              className={`flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold transition-all ${
                 activeSpace === 'library'
-                  ? 'bg-white text-[#4A6B5D] shadow-sm'
-                  : 'text-[#6B756E] hover:text-[#2C332E]'
+                  ? 'bg-white text-[#1F6F5B] shadow-sm'
+                  : 'text-[#5E6A64] hover:text-[#232A26]'
               }`}
             >
               <BookOpen className="w-4 h-4" />
@@ -365,10 +393,10 @@ export default function App() {
             </button>
             <button
               onClick={() => setActiveSpace('kitchen')}
-              className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold transition-all ${
+              className={`flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold transition-all ${
                 activeSpace === 'kitchen'
-                  ? 'bg-white text-[#B86B35] shadow-sm'
-                  : 'text-[#6B756E] hover:text-[#2C332E]'
+                  ? 'bg-white text-[#C85A28] shadow-sm'
+                  : 'text-[#5E6A64] hover:text-[#232A26]'
               }`}
             >
               <Utensils className="w-4 h-4" />
@@ -378,7 +406,11 @@ export default function App() {
 
           <button
             onClick={openAddModal}
-            className="hidden md:flex items-center gap-2 bg-[#4A6B5D] hover:bg-[#3B574B] text-white px-4 py-2.5 rounded-xl text-sm font-semibold shadow-sm transition-all"
+            className={`hidden md:flex items-center gap-2 text-white px-4 py-2.5 rounded-xl text-sm font-semibold shadow-sm transition-all ${
+              isKitchen
+                ? 'bg-[#C85A28] hover:bg-[#AE4B1E]'
+                : 'bg-[#1F6F5B] hover:bg-[#185949]'
+            }`}
           >
             <Plus className="w-4 h-4" />
             {activeSpace === 'library' ? 'הוספת תוכן / המלצה' : 'הוספת מתכון'}
@@ -386,7 +418,7 @@ export default function App() {
         </div>
       </header>
 
-      <main className="max-w-5xl mx-auto px-4 pt-5">
+      <main className="max-w-5xl mx-auto px-4 pt-6">
         {dbError && (
           <div className="mb-5 p-4 rounded-2xl bg-red-50 border border-red-200 text-red-800 text-sm flex items-start gap-3">
             <AlertCircle className="w-5 h-5 shrink-0 mt-0.5" />
@@ -394,9 +426,13 @@ export default function App() {
           </div>
         )}
 
-        <section className="bg-white rounded-2xl border border-[#E6E0D6] p-4 mb-6 shadow-sm space-y-4">
+        <section
+          className={`bg-white/95 rounded-3xl border p-4 md:p-5 mb-6 shadow-[0_4px_20px_rgba(35,42,38,0.04)] space-y-4 transition-colors ${
+            isKitchen ? 'border-[#EED9C8]' : 'border-[#D7E6E0]'
+          }`}
+        >
           <div className="relative">
-            <Search className="w-4 h-4 text-[#8A948D] absolute right-3.5 top-1/2 -translate-y-1/2" />
+            <Search className="w-4 h-4 text-[#7C8882] absolute right-3.5 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               value={searchQuery}
@@ -406,22 +442,24 @@ export default function App() {
                   ? 'חיפוש ספר, הרצאה, שיר, חומר לימוד או שם ממליץ/ה...'
                   : 'חיפוש מתכון, מצרך או שם ממליץ/ה...'
               }
-              className="w-full bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl pr-10 pl-4 py-2.5 text-sm focus:outline-none focus:border-[#4A6B5D]"
+              className={`w-full bg-[#F9FBFA] border border-[#DCE4E0] rounded-2xl pr-10 pl-4 py-2.5 text-sm transition-colors focus:outline-none focus:bg-white ${
+                isKitchen ? 'focus:border-[#C85A28]' : 'focus:border-[#1F6F5B]'
+              }`}
             />
           </div>
 
           {activeSpace === 'library' ? (
             <>
               <div className="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar">
-                <span className="text-xs font-semibold text-[#6B756E] shrink-0">שנה:</span>
+                <span className="text-xs font-semibold text-[#5E6A64] shrink-0">שנה:</span>
                 {Object.keys(YEARS_AND_COURSES).map((year) => (
                   <button
                     key={year}
                     onClick={() => handleYearChange(year)}
                     className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold shrink-0 transition-all ${
                       selectedYear === year
-                        ? 'bg-[#4A6B5D] text-white shadow-sm'
-                        : 'bg-[#F2EDE4] text-[#4E5751] hover:bg-[#E7E0D4]'
+                        ? 'bg-[#1F6F5B] text-white shadow-2xs'
+                        : 'bg-[#EEF4F1] text-[#3E4C46] hover:bg-[#DFECE6]'
                     }`}
                   >
                     {year}
@@ -431,8 +469,8 @@ export default function App() {
                   onClick={() => handleYearChange('all')}
                   className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold shrink-0 transition-all ${
                     selectedYear === 'all'
-                      ? 'bg-[#4A6B5D] text-white shadow-sm'
-                      : 'bg-[#F2EDE4] text-[#4E5751] hover:bg-[#E7E0D4]'
+                      ? 'bg-[#1F6F5B] text-white shadow-2xs'
+                      : 'bg-[#EEF4F1] text-[#3E4C46] hover:bg-[#DFECE6]'
                   }`}
                 >
                   כל השנים
@@ -441,15 +479,15 @@ export default function App() {
 
               {selectedYear !== 'all' && (
                 <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-2 pb-1">
-                  <span className="text-xs font-semibold text-[#6B756E] shrink-0">קורס:</span>
+                  <span className="text-xs font-semibold text-[#5E6A64] shrink-0">קורס:</span>
                   {YEARS_AND_COURSES[selectedYear].map((course) => (
                     <button
                       key={course}
                       onClick={() => setSelectedCourse(course)}
                       className={`w-full sm:w-auto text-right sm:text-center px-3.5 py-2 sm:py-1.5 rounded-xl text-xs font-semibold transition-all ${
                         selectedCourse === course
-                          ? 'bg-[#E3ECE7] text-[#2F4F41] border border-[#4A6B5D]/30'
-                          : 'bg-[#FAF8F5] text-[#5C665F] border border-[#E6E0D6] hover:bg-[#F2EDE4]'
+                          ? 'bg-[#DFF1EB] text-[#175747] border border-[#1F6F5B]/35 shadow-2xs'
+                          : 'bg-[#F8FBFA] text-[#4F5D57] border border-[#DCE6E2] hover:bg-[#EEF5F2]'
                       }`}
                     >
                       {course}
@@ -459,8 +497,8 @@ export default function App() {
                     onClick={() => setSelectedCourse('all')}
                     className={`w-full sm:w-auto text-right sm:text-center px-3.5 py-2 sm:py-1.5 rounded-xl text-xs font-medium transition-all ${
                       selectedCourse === 'all'
-                        ? 'bg-[#E3ECE7] text-[#2F4F41] border border-[#4A6B5D]/30'
-                        : 'text-[#6B756E] hover:text-[#2C332E]'
+                        ? 'bg-[#DFF1EB] text-[#175747] border border-[#1F6F5B]/35'
+                        : 'text-[#5E6A64] hover:text-[#232A26]'
                     }`}
                   >
                     כל הקורסים בשנה
@@ -468,17 +506,17 @@ export default function App() {
                 </div>
               )}
 
-              <div className="flex items-center gap-2 overflow-x-auto pt-1 border-t border-[#F0EBE1] no-scrollbar">
+              <div className="flex items-center gap-2 overflow-x-auto pt-2.5 border-t border-[#EAF0ED] no-scrollbar">
                 {STUDY_CATEGORIES.map((cat) => {
                   const Icon = cat.icon;
                   return (
                     <button
                       key={cat.id}
                       onClick={() => setSelectedCategory(cat.id)}
-                      className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold shrink-0 transition-all ${
+                      className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-semibold shrink-0 transition-all ${
                         selectedCategory === cat.id
-                          ? 'bg-[#2C332E] text-white'
-                          : 'text-[#5C665F] hover:bg-[#F2EDE4]'
+                          ? 'bg-[#1F6F5B] text-white shadow-2xs'
+                          : 'text-[#4F5D57] bg-[#F5F8F7] hover:bg-[#EBF1EE]'
                       }`}
                     >
                       <Icon className="w-3.5 h-3.5" />
@@ -494,8 +532,8 @@ export default function App() {
                 onClick={() => setSelectedDietTag('all')}
                 className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold shrink-0 transition-all ${
                   selectedDietTag === 'all'
-                    ? 'bg-[#B86B35] text-white'
-                    : 'bg-[#F2EDE4] text-[#5C665F]'
+                    ? 'bg-[#C85A28] text-white shadow-2xs'
+                    : 'bg-[#FBF0E6] text-[#6B4A37] hover:bg-[#F6E4D4]'
                 }`}
               >
                 כל המתכונים
@@ -506,8 +544,8 @@ export default function App() {
                   onClick={() => setSelectedDietTag(tag)}
                   className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold shrink-0 transition-all ${
                     selectedDietTag === tag
-                      ? 'bg-[#B86B35] text-white'
-                      : 'bg-[#FAF8F5] border border-[#E6E0D6] text-[#5C665F]'
+                      ? 'bg-[#C85A28] text-white shadow-2xs'
+                      : 'bg-[#FFFBF7] border border-[#EED9C8] text-[#6B4A37] hover:bg-[#FDF2E8]'
                   }`}
                 >
                   {tag}
@@ -518,64 +556,70 @@ export default function App() {
         </section>
 
         {loading ? (
-          <div className="text-center py-16 text-[#6B756E] text-sm">טוען נתונים מהענן...</div>
+          <div className="text-center py-16 text-[#5E6A64] text-sm">טוען נתונים מהענן...</div>
         ) : filteredItems.length === 0 ? (
-          <div className="bg-white rounded-3xl border border-dashed border-[#D6CEC2] p-10 text-center max-w-lg mx-auto my-8">
-            <div className="w-12 h-12 rounded-2xl bg-[#F2EDE4] text-[#4A6B5D] flex items-center justify-center mx-auto mb-3">
+          <div className="bg-white rounded-3xl border border-dashed border-[#CFDAD5] p-10 text-center max-w-lg mx-auto my-8 shadow-2xs">
+            <div className="w-12 h-12 rounded-2xl bg-[#EEF5F2] text-[#1F6F5B] flex items-center justify-center mx-auto mb-3">
               {activeSpace === 'library' ? (
                 <BookOpen className="w-6 h-6" />
               ) : (
-                <Utensils className="w-6 h-6 text-[#B86B35]" />
+                <Utensils className="w-6 h-6 text-[#C85A28]" />
               )}
             </div>
-            <h3 className="text-base font-bold text-[#2C332E] mb-1">
+            <h3 className="text-base font-bold text-[#232A26] mb-1">
               {activeSpace === 'library'
                 ? 'עדיין אין פריטים בקטגוריה זו'
                 : 'המתכונים שלנו מחכים למתכון הראשון'}
             </h3>
-            <p className="text-sm text-[#6B756E] mb-5 leading-relaxed">
+            <p className="text-sm text-[#5E6A64] mb-5 leading-relaxed">
               {activeSpace === 'library'
                 ? 'זה המקום לרכז סיכומי שיעור, ספרים מעוררי השראה, סרטוני יוטיוב ופלייליסטים של ספוטיפיי עבור המחזור.'
                 : 'הכנת משהו טעים להפסקה בדשא של עיינות או לריטריט? שתפי את המתכון עם כולם.'}
             </p>
             <button
               onClick={openAddModal}
-              className="inline-flex items-center gap-2 bg-[#4A6B5D] hover:bg-[#3B574B] text-white px-5 py-2.5 rounded-xl text-sm font-semibold shadow-sm transition-all"
+              className={`inline-flex items-center gap-2 text-white px-5 py-2.5 rounded-xl text-sm font-semibold shadow-sm transition-all ${
+                isKitchen
+                  ? 'bg-[#C85A28] hover:bg-[#AE4B1E]'
+                  : 'bg-[#1F6F5B] hover:bg-[#185949]'
+              }`}
             >
               <Plus className="w-4 h-4" />
               {activeSpace === 'library' ? 'הוספת הפריט הראשון' : 'הוספת המתכון הראשון'}
             </button>
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
             {filteredItems.map((item) =>
               item.space === 'kitchen' ? (
                 <article
                   key={item.id}
-                  className="bg-white rounded-2xl border border-[#E6DDD0] p-5 shadow-sm hover:shadow-md transition-all flex flex-col justify-between border-r-4 border-r-[#B86B35]"
+                  className="bg-white rounded-3xl border border-[#EEDAC9] p-5 md:p-6 shadow-[0_4px_18px_rgba(200,90,40,0.06)] hover:shadow-[0_10px_26px_rgba(200,90,40,0.12)] hover:-translate-y-0.5 transition-all flex flex-col justify-between border-r-4 border-r-[#C85A28]"
                 >
                   <div>
-                    <div className="flex items-center justify-between gap-2 mb-2.5">
-                      <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#B86B35] bg-[#FDF4EC] px-2.5 py-1 rounded-lg">
+                    <div className="flex items-center justify-between gap-2 mb-3">
+                      <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#C85A28] bg-[#FDF1E8] px-3 py-1 rounded-full border border-[#F5D8C2]">
                         <Utensils className="w-3.5 h-3.5" />
                         המתכונים שלנו
                       </span>
                       {item.prepTime && (
-                        <span className="inline-flex items-center gap-1 text-xs text-[#6B756E]">
-                          <Clock className="w-3.5 h-3.5" />
+                        <span className="inline-flex items-center gap-1 text-xs text-[#5E6A64] bg-[#FCF9F5] px-2.5 py-1 rounded-full border border-[#EFE3D5]">
+                          <Clock className="w-3.5 h-3.5 text-[#C85A28]" />
                           {item.prepTime}
                         </span>
                       )}
                     </div>
 
-                    <h3 className="text-lg font-bold text-[#2C332E] mb-1.5">{item.title}</h3>
+                    <h3 className="text-lg font-bold text-[#232A26] mb-2 leading-snug">
+                      {item.title}
+                    </h3>
 
                     {item.dietTags && item.dietTags.length > 0 && (
-                      <div className="flex flex-wrap gap-1.5 mb-3">
+                      <div className="flex flex-wrap gap-1.5 mb-3.5">
                         {item.dietTags.map((tag) => (
                           <span
                             key={tag}
-                            className="text-[11px] font-medium bg-[#FAF5EE] text-[#8C5327] px-2 py-0.5 rounded-md border border-[#EFE2D3]"
+                            className="text-[11px] font-medium bg-[#FFF5EC] text-[#9A471E] px-2.5 py-0.5 rounded-full border border-[#F2D8C2]"
                           >
                             {tag}
                           </span>
@@ -584,29 +628,31 @@ export default function App() {
                     )}
 
                     {item.note && (
-                      <p className="text-sm text-[#4E5751] leading-relaxed mb-4">{item.note}</p>
+                      <p className="text-sm text-[#49524D] leading-relaxed mb-4">{item.note}</p>
                     )}
                   </div>
 
-                  <div className="pt-3 border-t border-[#F2EDE4] flex items-center justify-between gap-2">
+                  <div className="pt-3.5 border-t border-[#F4ECE3] flex items-center justify-between gap-2">
                     <button
                       onClick={() => {
                         setSelectedRecipe(item);
                         setCheckedIngredients({});
                       }}
-                      className="inline-flex items-center gap-1 text-xs font-bold text-[#B86B35] hover:text-[#965324] bg-[#FDF4EC] px-3 py-2 rounded-xl"
+                      className="inline-flex items-center gap-1 text-xs font-bold text-[#C85A28] hover:text-[#A44519] bg-[#FDF1E8] hover:bg-[#FBE4D2] px-3.5 py-2 rounded-xl transition-colors"
                     >
                       למתכון המלא
                       <ChevronLeft className="w-3.5 h-3.5" />
                     </button>
 
-                    <div className="flex items-center gap-1.5">
+                    <div className="flex items-center gap-1">
                       {item.recommendedBy && (
-                        <span className="text-xs text-[#7D8780] ml-1">מאת {item.recommendedBy}</span>
+                        <span className="text-xs text-[#6F7B75] ml-1.5">
+                          מאת {item.recommendedBy}
+                        </span>
                       )}
                       <button
                         onClick={() => openEditModal(item)}
-                        className="p-1.5 text-[#6B756E] hover:text-[#4A6B5D] rounded-lg hover:bg-[#F2EDE4]"
+                        className="p-2 text-[#5E6A64] hover:text-[#C85A28] rounded-xl hover:bg-[#FDF1E8] transition-colors"
                         title="עריכת מתכון"
                         aria-label="עריכת מתכון"
                       >
@@ -614,14 +660,14 @@ export default function App() {
                       </button>
                       <button
                         onClick={() => handleLike(item.id)}
-                        className="inline-flex items-center gap-1 text-xs text-[#6B756E] hover:text-rose-600 px-2 py-1.5 rounded-lg hover:bg-rose-50"
+                        className="inline-flex items-center gap-1 text-xs text-[#5E6A64] hover:text-rose-600 px-2.5 py-1.5 rounded-xl hover:bg-rose-50 transition-colors"
                       >
                         <Heart className="w-3.5 h-3.5" />
                         <span>{item.likes || 0}</span>
                       </button>
                       <button
                         onClick={() => handleShareWhatsApp(item)}
-                        className="p-1.5 text-[#6B756E] hover:text-[#4A6B5D] rounded-lg hover:bg-[#F2EDE4]"
+                        className="p-2 text-[#5E6A64] hover:text-[#C85A28] rounded-xl hover:bg-[#FDF1E8] transition-colors"
                         title="שיתוף לוואטסאפ"
                       >
                         {copiedId === item.id ? (
@@ -636,31 +682,36 @@ export default function App() {
               ) : (
                 <article
                   key={item.id}
-                  className={`bg-white rounded-2xl border border-[#E6E0D6] p-5 shadow-sm hover:shadow-md transition-all flex flex-col justify-between border-r-4 ${
+                  className={`bg-white rounded-3xl border border-[#DCE7E2] p-5 md:p-6 shadow-[0_4px_18px_rgba(31,111,91,0.05)] hover:shadow-[0_10px_26px_rgba(31,111,91,0.11)] hover:-translate-y-0.5 transition-all flex flex-col justify-between border-r-4 ${
                     item.category === 'book'
-                      ? 'border-r-[#4A6B5D]'
+                      ? 'border-r-[#1F6F5B]'
                       : item.category === 'youtube'
-                      ? 'border-r-[#C45D47]'
+                      ? 'border-r-[#C2412D]'
                       : item.category === 'spotify'
-                      ? 'border-r-[#2E7D5B]'
-                      : 'border-r-[#5B728A]'
+                      ? 'border-r-[#1E7A56]'
+                      : 'border-r-[#355C7D]'
                   }`}
                 >
                   <div>
-                    <div className="flex items-center justify-between gap-2 mb-2.5 flex-wrap">
-                      <span className="text-[11px] font-semibold text-[#5C665F] bg-[#F2EDE4] px-2.5 py-1 rounded-lg">
+                    <div className="flex items-center justify-between gap-2 mb-3 flex-wrap">
+                      <span className="text-[11px] font-semibold text-[#4D5B55] bg-[#EFF5F2] px-3 py-1 rounded-full">
                         {item.year} • {item.course}
                       </span>
-                      <span className="text-xs font-semibold text-[#4A6B5D] flex items-center gap-1">
+                      <span
+                        className={`text-xs font-semibold px-2.5 py-1 rounded-full border flex items-center gap-1 ${
+                          CATEGORY_BADGE_STYLES[item.category] ||
+                          'text-[#1F6F5B] bg-[#E8F4F0] border-[#C9E4DB]'
+                        }`}
+                      >
                         {item.category === 'book' && <BookOpen className="w-3.5 h-3.5" />}
                         {item.category === 'youtube' && (
-                          <Youtube className="w-3.5 h-3.5 text-[#C45D47]" />
+                          <Youtube className="w-3.5 h-3.5 text-[#C2412D]" />
                         )}
                         {item.category === 'spotify' && (
-                          <Music className="w-3.5 h-3.5 text-[#2E7D5B]" />
+                          <Music className="w-3.5 h-3.5 text-[#1E7A56]" />
                         )}
                         {item.category === 'material' && (
-                          <FileText className="w-3.5 h-3.5 text-[#5B728A]" />
+                          <FileText className="w-3.5 h-3.5 text-[#355C7D]" />
                         )}
                         {
                           STUDY_CATEGORIES.find((c) => c.id === item.category)?.label ||
@@ -669,38 +720,38 @@ export default function App() {
                       </span>
                     </div>
 
-                    <h3 className="text-lg font-bold text-[#2C332E] leading-snug mb-1">
+                    <h3 className="text-lg font-bold text-[#232A26] leading-snug mb-1">
                       {item.title}
                     </h3>
 
                     {item.creator && (
-                      <p className="text-xs font-medium text-[#6B756E] mb-2.5">{item.creator}</p>
+                      <p className="text-xs font-medium text-[#5E6A64] mb-3">{item.creator}</p>
                     )}
 
                     {item.quote && (
-                      <blockquote className="my-3 pr-3 border-r-2 border-[#4A6B5D]/40 text-xs italic text-[#4E5751] bg-[#FAF8F5] p-2.5 rounded-l-lg">
+                      <blockquote className="my-3.5 pr-3.5 border-r-2 border-[#1F6F5B]/50 text-xs italic text-[#49524D] bg-[#F3F8F6] p-3 rounded-l-2xl leading-relaxed">
                         &ldquo;{item.quote}&rdquo;
                       </blockquote>
                     )}
 
                     {item.note && (
-                      <p className="text-sm text-[#4E5751] leading-relaxed mb-3">{item.note}</p>
+                      <p className="text-sm text-[#49524D] leading-relaxed mb-4">{item.note}</p>
                     )}
                   </div>
 
-                  <div className="pt-3 border-t border-[#F2EDE4] flex items-center justify-between gap-2 flex-wrap">
+                  <div className="pt-3.5 border-t border-[#EBF1EE] flex items-center justify-between gap-2 flex-wrap">
                     <div className="flex items-center gap-2">
                       {item.url && (
                         <a
                           href={item.url}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className={`inline-flex items-center gap-1.5 text-xs font-bold px-3 py-1.5 rounded-xl transition-all ${
+                          className={`inline-flex items-center gap-1.5 text-xs font-bold px-3.5 py-2 rounded-xl transition-all ${
                             item.category === 'youtube'
-                              ? 'bg-[#FDF1EE] text-[#C45D47] hover:bg-[#FADFD9]'
+                              ? 'bg-[#FDEEEB] text-[#C2412D] hover:bg-[#F9DDD7]'
                               : item.category === 'spotify'
-                              ? 'bg-[#EBF7F1] text-[#2E7D5B] hover:bg-[#D7EFE3]'
-                              : 'bg-[#EBF1EE] text-[#4A6B5D] hover:bg-[#DCE7E1]'
+                              ? 'bg-[#E7F6F0] text-[#1E7A56] hover:bg-[#D4EFE4]'
+                              : 'bg-[#E8F4F0] text-[#1F6F5B] hover:bg-[#D6EAE3]'
                           }`}
                         >
                           {item.category === 'youtube'
@@ -714,20 +765,22 @@ export default function App() {
                         </a>
                       )}
                       {item.duration && (
-                        <span className="text-xs text-[#7D8780] flex items-center gap-1">
+                        <span className="text-xs text-[#6F7B75] flex items-center gap-1">
                           <Clock className="w-3 h-3" />
                           {item.duration}
                         </span>
                       )}
                     </div>
 
-                    <div className="flex items-center gap-1.5 mr-auto">
+                    <div className="flex items-center gap-1 mr-auto">
                       {item.recommendedBy && (
-                        <span className="text-xs text-[#7D8780] ml-1">מאת {item.recommendedBy}</span>
+                        <span className="text-xs text-[#6F7B75] ml-1.5">
+                          מאת {item.recommendedBy}
+                        </span>
                       )}
                       <button
                         onClick={() => openEditModal(item)}
-                        className="p-1.5 text-[#6B756E] hover:text-[#4A6B5D] rounded-lg hover:bg-[#F2EDE4]"
+                        className="p-2 text-[#5E6A64] hover:text-[#1F6F5B] rounded-xl hover:bg-[#EFF5F2] transition-colors"
                         title="עריכת פריט"
                         aria-label="עריכת פריט"
                       >
@@ -735,14 +788,14 @@ export default function App() {
                       </button>
                       <button
                         onClick={() => handleLike(item.id)}
-                        className="inline-flex items-center gap-1 text-xs text-[#6B756E] hover:text-rose-600 px-2 py-1.5 rounded-lg hover:bg-rose-50"
+                        className="inline-flex items-center gap-1 text-xs text-[#5E6A64] hover:text-rose-600 px-2.5 py-1.5 rounded-xl hover:bg-rose-50 transition-colors"
                       >
                         <Heart className="w-3.5 h-3.5" />
                         <span>{item.likes || 0}</span>
                       </button>
                       <button
                         onClick={() => handleShareWhatsApp(item)}
-                        className="p-1.5 text-[#6B756E] hover:text-[#4A6B5D] rounded-lg hover:bg-[#F2EDE4]"
+                        className="p-2 text-[#5E6A64] hover:text-[#1F6F5B] rounded-xl hover:bg-[#EFF5F2] transition-colors"
                         title="שיתוף לוואטסאפ"
                       >
                         <Share2 className="w-4 h-4" />
@@ -756,11 +809,11 @@ export default function App() {
         )}
       </main>
 
-      <nav className="md:hidden fixed bottom-0 inset-x-0 bg-white/95 backdrop-blur-md border-t border-[#E6E0D6] px-4 py-2 flex items-center justify-around z-30">
+      <nav className="md:hidden fixed bottom-0 inset-x-0 bg-white/95 backdrop-blur-md border-t border-[#DCE4E0] px-4 py-2 flex items-center justify-around z-30 shadow-[0_-4px_16px_rgba(35,42,38,0.05)]">
         <button
           onClick={() => setActiveSpace('library')}
-          className={`flex flex-col items-center gap-1 px-4 py-1 rounded-xl text-xs font-semibold ${
-            activeSpace === 'library' ? 'text-[#4A6B5D]' : 'text-[#7D8780]'
+          className={`flex flex-col items-center gap-1 px-4 py-1 rounded-xl text-xs font-semibold transition-colors ${
+            activeSpace === 'library' ? 'text-[#1F6F5B]' : 'text-[#6F7B75]'
           }`}
         >
           <BookOpen className="w-5 h-5" />
@@ -769,7 +822,9 @@ export default function App() {
 
         <button
           onClick={openAddModal}
-          className="flex items-center justify-center w-12 h-12 -mt-6 rounded-2xl bg-[#4A6B5D] text-white shadow-lg active:scale-95 transition-transform"
+          className={`flex items-center justify-center w-12 h-12 -mt-6 rounded-2xl text-white shadow-lg active:scale-95 transition-all ${
+            isKitchen ? 'bg-[#C85A28]' : 'bg-[#1F6F5B]'
+          }`}
           aria-label="הוספת פריט"
         >
           <Plus className="w-6 h-6" />
@@ -777,8 +832,8 @@ export default function App() {
 
         <button
           onClick={() => setActiveSpace('kitchen')}
-          className={`flex flex-col items-center gap-1 px-4 py-1 rounded-xl text-xs font-semibold ${
-            activeSpace === 'kitchen' ? 'text-[#B86B35]' : 'text-[#7D8780]'
+          className={`flex flex-col items-center gap-1 px-4 py-1 rounded-xl text-xs font-semibold transition-colors ${
+            activeSpace === 'kitchen' ? 'text-[#C85A28]' : 'text-[#6F7B75]'
           }`}
         >
           <Utensils className="w-5 h-5" />
@@ -790,26 +845,26 @@ export default function App() {
         <div className="fixed inset-0 bg-black/40 backdrop-blur-xs z-50 flex items-end md:items-center justify-center p-0 md:p-4">
           <div className="bg-white w-full max-w-lg rounded-t-3xl md:rounded-3xl max-h-[90vh] overflow-y-auto p-6 shadow-xl">
             <div className="flex items-center justify-between mb-4">
-              <h2 className="text-lg font-bold text-[#2C332E]">
+              <h2 className="text-lg font-bold text-[#232A26]">
                 {editingItem ? 'עריכת פריט קיים' : 'שיתוף עם מחזור 2026'}
               </h2>
               <button
                 onClick={closeFormModal}
-                className="p-2 rounded-xl text-[#6B756E] hover:bg-[#F2EDE4]"
+                className="p-2 rounded-xl text-[#5E6A64] hover:bg-[#F1F4F3]"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
             {!editingItem && (
-              <div className="grid grid-cols-2 gap-2 bg-[#F2EDE4] p-1 rounded-xl mb-5">
+              <div className="grid grid-cols-2 gap-2 bg-[#F1F4F3] p-1 rounded-xl mb-5">
                 <button
                   type="button"
                   onClick={() => setFormSpace('library')}
                   className={`py-2 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 ${
                     formSpace === 'library'
-                      ? 'bg-white text-[#4A6B5D] shadow-sm'
-                      : 'text-[#6B756E]'
+                      ? 'bg-white text-[#1F6F5B] shadow-sm'
+                      : 'text-[#5E6A64]'
                   }`}
                 >
                   <BookOpen className="w-4 h-4" />
@@ -820,8 +875,8 @@ export default function App() {
                   onClick={() => setFormSpace('kitchen')}
                   className={`py-2 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 ${
                     formSpace === 'kitchen'
-                      ? 'bg-white text-[#B86B35] shadow-sm'
-                      : 'text-[#6B756E]'
+                      ? 'bg-white text-[#C85A28] shadow-sm'
+                      : 'text-[#5E6A64]'
                   }`}
                 >
                   <Utensils className="w-4 h-4" />
@@ -834,7 +889,7 @@ export default function App() {
               {formSpace === 'library' ? (
                 <>
                   <div>
-                    <label className="block text-xs font-bold text-[#4E5751] mb-1.5">
+                    <label className="block text-xs font-bold text-[#49524D] mb-1.5">
                       סוג התוכן
                     </label>
                     <div className="grid grid-cols-4 gap-1.5">
@@ -845,8 +900,8 @@ export default function App() {
                           onClick={() => setFormCategory(cat.id)}
                           className={`py-2 px-2 rounded-xl text-xs font-semibold border transition-all ${
                             formCategory === cat.id
-                              ? 'bg-[#E3ECE7] border-[#4A6B5D] text-[#2F4F41]'
-                              : 'bg-[#FAF8F5] border-[#E6E0D6] text-[#5C665F]'
+                              ? 'bg-[#E3F1EC] border-[#1F6F5B] text-[#175747]'
+                              : 'bg-[#F9FBFA] border-[#DCE4E0] text-[#4F5D57]'
                           }`}
                         >
                           {cat.label}
@@ -857,14 +912,14 @@ export default function App() {
 
                   <div className="grid grid-cols-2 gap-3">
                     <div>
-                      <label className="block text-xs font-bold text-[#4E5751] mb-1">שנה</label>
+                      <label className="block text-xs font-bold text-[#49524D] mb-1">שנה</label>
                       <select
                         value={formYear}
                         onChange={(e) => {
                           setFormYear(e.target.value);
                           setFormCourse(YEARS_AND_COURSES[e.target.value][0]);
                         }}
-                        className="w-full bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl px-3 py-2 text-xs font-medium"
+                        className="w-full bg-[#F9FBFA] border border-[#DCE4E0] rounded-xl px-3 py-2 text-xs font-medium"
                       >
                         {Object.keys(YEARS_AND_COURSES).map((y) => (
                           <option key={y} value={y}>
@@ -874,11 +929,11 @@ export default function App() {
                       </select>
                     </div>
                     <div>
-                      <label className="block text-xs font-bold text-[#4E5751] mb-1">קורס</label>
+                      <label className="block text-xs font-bold text-[#49524D] mb-1">קורס</label>
                       <select
                         value={formCourse}
                         onChange={(e) => setFormCourse(e.target.value)}
-                        className="w-full bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl px-3 py-2 text-xs font-medium"
+                        className="w-full bg-[#F9FBFA] border border-[#DCE4E0] rounded-xl px-3 py-2 text-xs font-medium"
                       >
                         {YEARS_AND_COURSES[formYear].map((c) => (
                           <option key={c} value={c}>
@@ -890,7 +945,7 @@ export default function App() {
                   </div>
 
                   <div>
-                    <label className="block text-xs font-bold text-[#4E5751] mb-1">
+                    <label className="block text-xs font-bold text-[#49524D] mb-1">
                       כותרת / שם הפריט *
                     </label>
                     <input
@@ -899,13 +954,13 @@ export default function App() {
                       value={formTitle}
                       onChange={(e) => setFormTitle(e.target.value)}
                       placeholder="למשל: הגוף זוכר / סיכום שיעור 2 / פלייליסט לנשימה"
-                      className="w-full bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl px-3.5 py-2 text-sm"
+                      className="w-full bg-[#F9FBFA] border border-[#DCE4E0] rounded-xl px-3.5 py-2 text-sm"
                     />
                   </div>
 
                   <div className="grid grid-cols-2 gap-3">
                     <div>
-                      <label className="block text-xs font-bold text-[#4E5751] mb-1">
+                      <label className="block text-xs font-bold text-[#49524D] mb-1">
                         מחבר / אמן / מרצה
                       </label>
                       <input
@@ -913,11 +968,11 @@ export default function App() {
                         value={formCreator}
                         onChange={(e) => setFormCreator(e.target.value)}
                         placeholder="שם היוצר/ת"
-                        className="w-full bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl px-3.5 py-2 text-sm"
+                        className="w-full bg-[#F9FBFA] border border-[#DCE4E0] rounded-xl px-3.5 py-2 text-sm"
                       />
                     </div>
                     <div>
-                      <label className="block text-xs font-bold text-[#4E5751] mb-1">
+                      <label className="block text-xs font-bold text-[#49524D] mb-1">
                         משך (אופציונלי)
                       </label>
                       <input
@@ -925,13 +980,13 @@ export default function App() {
                         value={formDuration}
                         onChange={(e) => setFormDuration(e.target.value)}
                         placeholder="למשל: 18 דק'"
-                        className="w-full bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl px-3.5 py-2 text-sm"
+                        className="w-full bg-[#F9FBFA] border border-[#DCE4E0] rounded-xl px-3.5 py-2 text-sm"
                       />
                     </div>
                   </div>
 
                   <div>
-                    <label className="block text-xs font-bold text-[#4E5751] mb-1">
+                    <label className="block text-xs font-bold text-[#49524D] mb-1">
                       קישור (יוטיוב, ספוטיפיי, Google Drive וכו')
                     </label>
                     <input
@@ -940,13 +995,13 @@ export default function App() {
                       onChange={(e) => setFormUrl(e.target.value)}
                       placeholder="https://..."
                       dir="ltr"
-                      className="w-full bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl px-3.5 py-2 text-sm text-left"
+                      className="w-full bg-[#F9FBFA] border border-[#DCE4E0] rounded-xl px-3.5 py-2 text-sm text-left"
                     />
                   </div>
 
                   {formCategory === 'book' && (
                     <div>
-                      <label className="block text-xs font-bold text-[#4E5751] mb-1">
+                      <label className="block text-xs font-bold text-[#49524D] mb-1">
                         ציטוט נבחר מהספר (אופציונלי)
                       </label>
                       <textarea
@@ -954,13 +1009,13 @@ export default function App() {
                         value={formQuote}
                         onChange={(e) => setFormQuote(e.target.value)}
                         placeholder="משפט שנשאר איתך..."
-                        className="w-full bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl px-3.5 py-2 text-sm"
+                        className="w-full bg-[#F9FBFA] border border-[#DCE4E0] rounded-xl px-3.5 py-2 text-sm"
                       />
                     </div>
                   )}
 
                   <div>
-                    <label className="block text-xs font-bold text-[#4E5751] mb-1">
+                    <label className="block text-xs font-bold text-[#49524D] mb-1">
                       הערה אישית / הקשר לשיעור
                     </label>
                     <textarea
@@ -968,14 +1023,14 @@ export default function App() {
                       value={formNote}
                       onChange={(e) => setFormNote(e.target.value)}
                       placeholder="למה כדאי להכיר את זה?"
-                      className="w-full bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl px-3.5 py-2 text-sm"
+                      className="w-full bg-[#F9FBFA] border border-[#DCE4E0] rounded-xl px-3.5 py-2 text-sm"
                     />
                   </div>
                 </>
               ) : (
                 <>
                   <div>
-                    <label className="block text-xs font-bold text-[#4E5751] mb-1">
+                    <label className="block text-xs font-bold text-[#49524D] mb-1">
                       שם המתכון *
                     </label>
                     <input
@@ -984,12 +1039,12 @@ export default function App() {
                       value={formTitle}
                       onChange={(e) => setFormTitle(e.target.value)}
                       placeholder="למשל: מאפינס ירקות קלויים / עוגיות טחינה"
-                      className="w-full bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl px-3.5 py-2 text-sm"
+                      className="w-full bg-[#FFFBF7] border border-[#EED9C8] rounded-xl px-3.5 py-2 text-sm"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-xs font-bold text-[#4E5751] mb-1">
+                    <label className="block text-xs font-bold text-[#49524D] mb-1">
                       זמן הכנה
                     </label>
                     <input
@@ -997,12 +1052,12 @@ export default function App() {
                       value={formPrepTime}
                       onChange={(e) => setFormPrepTime(e.target.value)}
                       placeholder="למשל: 25 דקות"
-                      className="w-full bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl px-3.5 py-2 text-sm"
+                      className="w-full bg-[#FFFBF7] border border-[#EED9C8] rounded-xl px-3.5 py-2 text-sm"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-xs font-bold text-[#4E5751] mb-1.5">
+                    <label className="block text-xs font-bold text-[#49524D] mb-1.5">
                       תגיות
                     </label>
                     <div className="flex flex-wrap gap-1.5">
@@ -1013,8 +1068,8 @@ export default function App() {
                           onClick={() => toggleDietTag(tag)}
                           className={`px-2.5 py-1 rounded-lg text-xs font-semibold border ${
                             formDietTags.includes(tag)
-                              ? 'bg-[#FDF4EC] border-[#B86B35] text-[#B86B35]'
-                              : 'bg-[#FAF8F5] border-[#E6E0D6] text-[#5C665F]'
+                              ? 'bg-[#FDF1E8] border-[#C85A28] text-[#C85A28]'
+                              : 'bg-[#FFFBF7] border-[#EED9C8] text-[#6B4A37]'
                           }`}
                         >
                           {tag}
@@ -1024,7 +1079,7 @@ export default function App() {
                   </div>
 
                   <div>
-                    <label className="block text-xs font-bold text-[#4E5751] mb-1">
+                    <label className="block text-xs font-bold text-[#49524D] mb-1">
                       תיאור קצר
                     </label>
                     <input
@@ -1032,12 +1087,12 @@ export default function App() {
                       value={formNote}
                       onChange={(e) => setFormNote(e.target.value)}
                       placeholder="שורה קצרה על המנה..."
-                      className="w-full bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl px-3.5 py-2 text-sm"
+                      className="w-full bg-[#FFFBF7] border border-[#EED9C8] rounded-xl px-3.5 py-2 text-sm"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-xs font-bold text-[#4E5751] mb-1">
+                    <label className="block text-xs font-bold text-[#49524D] mb-1">
                       מצרכים (כל מצרך בשורה נפרדת)
                     </label>
                     <textarea
@@ -1045,12 +1100,12 @@ export default function App() {
                       value={formIngredients}
                       onChange={(e) => setFormIngredients(e.target.value)}
                       placeholder={'כוס קמח שקדים\n2 ביצים\nחצי כפית מלח'}
-                      className="w-full bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl px-3.5 py-2 text-sm"
+                      className="w-full bg-[#FFFBF7] border border-[#EED9C8] rounded-xl px-3.5 py-2 text-sm"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-xs font-bold text-[#4E5751] mb-1">
+                    <label className="block text-xs font-bold text-[#49524D] mb-1">
                       אופן ההכנה
                     </label>
                     <textarea
@@ -1058,14 +1113,14 @@ export default function App() {
                       value={formInstructions}
                       onChange={(e) => setFormInstructions(e.target.value)}
                       placeholder="שלבי ההכנה..."
-                      className="w-full bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl px-3.5 py-2 text-sm"
+                      className="w-full bg-[#FFFBF7] border border-[#EED9C8] rounded-xl px-3.5 py-2 text-sm"
                     />
                   </div>
                 </>
               )}
 
               <div>
-                <label className="block text-xs font-bold text-[#4E5751] mb-1">
+                <label className="block text-xs font-bold text-[#49524D] mb-1">
                   השם שלך (אופציונלי)
                 </label>
                 <input
@@ -1073,14 +1128,18 @@ export default function App() {
                   value={formRecommendedBy}
                   onChange={(e) => setFormRecommendedBy(e.target.value)}
                   placeholder="מי משתף/ת?"
-                  className="w-full bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl px-3.5 py-2 text-sm"
+                  className="w-full bg-[#F9FBFA] border border-[#DCE4E0] rounded-xl px-3.5 py-2 text-sm"
                 />
               </div>
 
               <button
                 type="submit"
                 disabled={submitting}
-                className="w-full bg-[#4A6B5D] hover:bg-[#3B574B] disabled:opacity-50 text-white py-3 rounded-xl text-sm font-bold shadow-sm transition-all"
+                className={`w-full disabled:opacity-50 text-white py-3 rounded-xl text-sm font-bold shadow-sm transition-all ${
+                  formSpace === 'kitchen'
+                    ? 'bg-[#C85A28] hover:bg-[#AE4B1E]'
+                    : 'bg-[#1F6F5B] hover:bg-[#185949]'
+                }`}
               >
                 {submitting
                   ? 'שומר בענן...'
@@ -1098,12 +1157,12 @@ export default function App() {
           <div className="bg-white w-full max-w-lg rounded-t-3xl md:rounded-3xl max-h-[90vh] overflow-y-auto p-6 shadow-xl">
             <div className="flex items-start justify-between gap-3 mb-4">
               <div>
-                <span className="text-xs font-bold text-[#B86B35]">המתכונים שלנו</span>
-                <h2 className="text-xl font-bold text-[#2C332E]">{selectedRecipe.title}</h2>
+                <span className="text-xs font-bold text-[#C85A28]">המתכונים שלנו</span>
+                <h2 className="text-xl font-bold text-[#232A26]">{selectedRecipe.title}</h2>
               </div>
               <button
                 onClick={() => setSelectedRecipe(null)}
-                className="p-2 rounded-xl text-[#6B756E] hover:bg-[#F2EDE4]"
+                className="p-2 rounded-xl text-[#5E6A64] hover:bg-[#F1F4F3]"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -1111,7 +1170,7 @@ export default function App() {
 
             {selectedRecipe.ingredients && selectedRecipe.ingredients.length > 0 && (
               <div className="mb-5">
-                <h3 className="text-sm font-bold text-[#2C332E] mb-2">
+                <h3 className="text-sm font-bold text-[#232A26] mb-2">
                   מצרכים (לחצי לסימון תוך כדי הכנה):
                 </h3>
                 <ul className="space-y-2">
@@ -1120,47 +1179,47 @@ export default function App() {
                     return (
                       <li
                         key={idx}
-                        onClick={() =>                    
-                        setCheckedIngredients((prev) => ({ ...prev, [idx]: !prev[idx] }))
-                      }
-                      className={`flex items-center gap-2.5 p-2.5 rounded-xl border text-sm cursor-pointer transition-all ${
-                        checked
-                          ? 'bg-[#F5F3EF] border-transparent text-[#8A948D] line-through'
-                          : 'bg-[#FAF8F5] border-[#E6E0D6] text-[#2C332E]'
-                      }`}
-                    >
-                      <CheckCircle2
-                        className={`w-4 h-4 shrink-0 ${
-                          checked ? 'text-[#4A6B5D]' : 'text-[#C5BDB0]'
+                        onClick={() =>
+                          setCheckedIngredients((prev) => ({ ...prev, [idx]: !prev[idx] }))
+                        }
+                        className={`flex items-center gap-2.5 p-2.5 rounded-xl border text-sm cursor-pointer transition-all ${
+                          checked
+                            ? 'bg-[#F3F5F4] border-transparent text-[#8A948D] line-through'
+                            : 'bg-[#FFFBF7] border-[#EED9C8] text-[#232A26]'
                         }`}
-                      />
-                      {ing}
-                    </li>
-                  );
-                })}
-              </ul>
-            </div>
-          )}
-
-          {selectedRecipe.instructions && (
-            <div className="mb-5">
-              <h3 className="text-sm font-bold text-[#2C332E] mb-2">אופן ההכנה:</h3>
-              <div className="bg-[#FAF8F5] rounded-2xl p-4 text-sm text-[#3E4741] whitespace-pre-line leading-relaxed border border-[#E6E0D6]">
-                {selectedRecipe.instructions}
+                      >
+                        <CheckCircle2
+                          className={`w-4 h-4 shrink-0 ${
+                            checked ? 'text-[#1F6F5B]' : 'text-[#C5BDB0]'
+                          }`}
+                        />
+                        {ing}
+                      </li>
+                    );
+                  })}
+                </ul>
               </div>
-            </div>
-          )}
+            )}
 
-          <button
-            onClick={() => handleShareWhatsApp(selectedRecipe)}
-            className="w-full flex items-center justify-center gap-2 bg-[#B86B35] hover:bg-[#9E5A2B] text-white py-3 rounded-xl text-sm font-bold"
-          >
-            <Share2 className="w-4 h-4" />
-            שיתוף המתכון בוואטסאפ
-          </button>
+            {selectedRecipe.instructions && (
+              <div className="mb-5">
+                <h3 className="text-sm font-bold text-[#232A26] mb-2">אופן ההכנה:</h3>
+                <div className="bg-[#FFFBF7] rounded-2xl p-4 text-sm text-[#3E4741] whitespace-pre-line leading-relaxed border border-[#EED9C8]">
+                  {selectedRecipe.instructions}
+                </div>
+              </div>
+            )}
+
+            <button
+              onClick={() => handleShareWhatsApp(selectedRecipe)}
+              className="w-full flex items-center justify-center gap-2 bg-[#C85A28] hover:bg-[#AE4B1E] text-white py-3 rounded-xl text-sm font-bold"
+            >
+              <Share2 className="w-4 h-4" />
+              שיתוף המתכון בוואטסאפ
+            </button>
+          </div>
         </div>
-      </div>
-    )}
-  </div>
-);
+      )}
+    </div>
+  );
 }
