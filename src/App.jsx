@@ -516,7 +516,7 @@ export default function App() {
                     <div className="flex items-center justify-between gap-2 mb-2.5">
                       <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#B86B35] bg-[#FDF4EC] px-2.5 py-1 rounded-lg">
                         <Utensils className="w-3.5 h-3.5" />
-                        המטבחון של עיינות
+                        המתכונים שלנו
                       </span>
                       {item.prepTime && (
                         <span className="inline-flex items-center gap-1 text-xs text-[#6B756E]">
