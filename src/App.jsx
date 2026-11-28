@@ -1121,4 +1121,47 @@ export default function App() {
                       <li
                         key={idx}
                         onClick={() =>
-                          setCheckedIngredients((
+                          setCheckedIngredients((onClick={() =>
+                        setCheckedIngredients((prev) => ({ ...prev, [idx]: !prev[idx] }))
+                      }
+                      className={`flex items-center gap-2.5 p-2.5 rounded-xl border text-sm cursor-pointer transition-all ${
+                        checked
+                          ? 'bg-[#F5F3EF] border-transparent text-[#8A948D] line-through'
+                          : 'bg-[#FAF8F5] border-[#E6E0D6] text-[#2C332E]'
+                      }`}
+                    >
+                      <CheckCircle2
+                        className={`w-4 h-4 shrink-0 ${
+                          checked ? 'text-[#4A6B5D]' : 'text-[#C5BDB0]'
+                        }`}
+                      />
+                      {ing}
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          )}
+
+          {selectedRecipe.instructions && (
+            <div className="mb-5">
+              <h3 className="text-sm font-bold text-[#2C332E] mb-2">אופן ההכנה:</h3>
+              <div className="bg-[#FAF8F5] rounded-2xl p-4 text-sm text-[#3E4741] whitespace-pre-line leading-relaxed border border-[#E6E0D6]">
+                {selectedRecipe.instructions}
+              </div>
+            </div>
+          )}
+
+          <button
+            onClick={() => handleShareWhatsApp(selectedRecipe)}
+            className="w-full flex items-center justify-center gap-2 bg-[#B86B35] hover:bg-[#9E5A2B] text-white py-3 rounded-xl text-sm font-bold"
+          >
+            <Share2 className="w-4 h-4" />
+            שיתוף המתכון בוואטסאפ
+          </button>
+        </div>
+      </div>
+    )}
+  </div>
+);
+}
