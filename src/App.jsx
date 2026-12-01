@@ -112,7 +112,6 @@ const INITIAL_SCHEDULE = [
   { id: 's4', year: "שנה א'", date: '2026-11-13', dayName: 'שישי', hours: '08:30-13:30', type: 'course', shortLabel: 'מבוא למיינדפולנס', title: 'מבוא לפסיכותרפיה גופנית נפשית מבוססת מיינדפולנס', lecturer: "גב' טלי הלמן-מור", location: '', sessionNum: 'מפגש 4 מתוך 9' },
   { id: 's5', year: "שנה א'", date: '2026-11-20', dayName: 'שישי', hours: '08:30-13:30', type: 'course', shortLabel: 'מבוא למיינדפולנס', title: 'מבוא לפסיכותרפיה גופנית נפשית מבוססת מיינדפולנס', lecturer: "גב' טלי הלמן-מור", location: '', sessionNum: 'מפגש 5 מתוך 9' },
   { id: 's6', year: "שנה א'", date: '2026-11-27', dayName: 'שישי', hours: '08:30-13:30', type: 'course', shortLabel: 'מבוא למיינדפולנס', title: 'מבוא לפסיכותרפיה גופנית נפשית מבוססת מיינדפולנס', lecturer: "גב' טלי הלמן-מור", location: '', sessionNum: 'מפגש 6 מתוך 9' },
-  { id: 'm1', year: "שנה א'", date: '2026-12-03', dayName: 'חמישי', hours: '15:30-20:30', type: 'makeup', shortLabel: 'יום השלמה', title: 'תאריך השלמה (לשריין ביומן כיום לימודים)', lecturer: '', location: 'קמפוס עיינות', note: 'יום חמישי אחה"צ' },
   { id: 's7', year: "שנה א'", date: '2026-12-04', dayName: 'שישי', hours: '08:30-13:30', type: 'course', shortLabel: 'מבוא למיינדפולנס', title: 'מבוא לפסיכותרפיה גופנית נפשית מבוססת מיינדפולנס', lecturer: "גב' טלי הלמן-מור", location: '', sessionNum: 'מפגש 7 מתוך 9' },
   { id: 's8', year: "שנה א'", date: '2026-12-11', dayName: 'שישי', hours: '08:30-13:30', type: 'course', shortLabel: 'מבוא למיינדפולנס', title: 'מבוא לפסיכותרפיה גופנית נפשית מבוססת מיינדפולנס', lecturer: "גב' טלי הלמן-מור", location: '', sessionNum: 'מפגש 8 מתוך 9' },
   { id: 's9', year: "שנה א'", date: '2026-12-18', dayName: 'שישי', hours: '08:30-13:30', type: 'course', shortLabel: 'מבוא למיינדפולנס', title: 'מבוא לפסיכותרפיה גופנית נפשית מבוססת מיינדפולנס', lecturer: "גב' טלי הלמן-מור", location: '', sessionNum: 'מפגש 9 מתוך 9' },
@@ -315,7 +314,9 @@ export default function App() {
   const todayIso = useMemo(() => getTodayIsoDate(), []);
   const [scheduleItems, setScheduleItems] = useState(INITIAL_SCHEDULE);
   const [scheduleYear, setScheduleYear] = useState("שנה א'");
-  const [scheduleViewMode, setScheduleViewMode] = useState('calendar');
+  const [scheduleViewMode, setScheduleViewMode] = useState(() =>
+    typeof window !== 'undefined' && window.innerWidth < 768 ? 'list' : 'calendar'
+  );
   const [calendarMonthIdx, setCalendarMonthIdx] = useState(() => {
     const currentMonthKey = getTodayIsoDate().slice(0, 7);
     const foundIdx = ACADEMIC_MONTHS.findIndex((m) => m.key === currentMonthKey);
@@ -959,18 +960,6 @@ export default function App() {
               <div className="flex items-center justify-between sm:justify-end gap-2">
                 <div className="inline-flex items-center bg-[#EEF3F8] p-1 rounded-xl border border-[#D4DFEA]">
                   <button
-                    onClick={() => setScheduleViewMode('calendar')}
-                    className={
-                      'flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all ' +
-                      (scheduleViewMode === 'calendar'
-                        ? 'bg-white text-[#355C7D] shadow-2xs'
-                        : 'text-[#5E6A64] hover:text-[#232A26]')
-                    }
-                  >
-                    <CalendarDays className="w-3.5 h-3.5" />
-                    לוח שנה
-                  </button>
-                  <button
                     onClick={() => setScheduleViewMode('list')}
                     className={
                       'flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all ' +
@@ -981,6 +970,18 @@ export default function App() {
                   >
                     <List className="w-3.5 h-3.5" />
                     רשימה
+                  </button>
+                  <button
+                    onClick={() => setScheduleViewMode('calendar')}
+                    className={
+                      'flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all ' +
+                      (scheduleViewMode === 'calendar'
+                        ? 'bg-white text-[#355C7D] shadow-2xs'
+                        : 'text-[#5E6A64] hover:text-[#232A26]')
+                    }
+                  >
+                    <CalendarDays className="w-3.5 h-3.5" />
+                    לוח שנה
                   </button>
                 </div>
 
@@ -996,6 +997,132 @@ export default function App() {
 
             {scheduleViewMode === 'calendar' ? (
               <div className="space-y-4">
+                <section className="bg-white rounded-3xl border border-[#D4DFEA] p-4 sm:p-5 shadow-[0_4px_18px_rgba(35,42,38,0.05)]">
+                  <div className="flex items-center justify-between gap-2 mb-3 flex-wrap">
+                    <div className="flex items-center gap-2">
+                      <Calendar className="w-4 h-4 text-[#355C7D]" />
+                      <h4 className="text-sm sm:text-base font-bold text-[#232A26]">
+                        פירוט לתאריך {formatHebrewDate(selectedCalendarDate)}
+                      </h4>
+                    </div>
+                    <button
+                      onClick={openAddSessionModal}
+                      className="text-xs font-bold text-[#355C7D] hover:underline inline-flex items-center gap-1"
+                    >
+                      <Plus className="w-3.5 h-3.5" />
+                      הוספת אירוע לתאריך זה
+                    </button>
+                  </div>
+
+                  {selectedDayEvents.length === 0 ? (
+                    <div className="bg-[#F8FAFC] rounded-2xl p-4 text-xs sm:text-sm text-[#5E6A64] flex items-center justify-between gap-2 flex-wrap">
+                      <span>אין מפגש או אירוע רשום בתאריך זה.</span>
+                      <span className="text-[11px] text-[#7C8882]">
+                        הסילבוס מוגדר &ldquo;לא סופי&rdquo; ועשוי להתעדכן
+                      </span>
+                    </div>
+                  ) : (
+                    <div className="space-y-3">
+                      {selectedDayEvents.map((ev) => {
+                        const isFree = ev.type === 'free';
+                        const isMakeup = ev.type === 'makeup';
+                        const isEvent = ev.type === 'event';
+                        const isPast = ev.date < todayIso;
+                        const cardStyle = isFree
+                          ? 'bg-slate-50 border-slate-200 border-r-slate-400'
+                          : isMakeup
+                          ? 'bg-amber-50/70 border-amber-200 border-r-amber-500'
+                          : isEvent
+                          ? 'bg-indigo-50/60 border-indigo-200 border-r-indigo-600'
+                          : 'bg-[#F4FAF7] border-[#CBE3DA] border-r-[#1F6F5B]';
+                        const pillStyle = isFree
+                          ? 'bg-slate-200 text-slate-800'
+                          : isMakeup
+                          ? 'bg-amber-100 text-amber-900'
+                          : isEvent
+                          ? 'bg-indigo-100 text-indigo-900'
+                          : 'bg-[#DFF1EB] text-[#175747]';
+                        return (
+                          <div
+                            key={ev.id}
+                            className={
+                              'rounded-2xl border p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-r-4 ' +
+                              cardStyle
+                            }
+                          >
+                            <div className="space-y-1 min-w-0">
+                              <div className="flex items-center gap-2 flex-wrap">
+                                <span
+                                  className={
+                                    'text-[11px] font-bold px-2.5 py-0.5 rounded-full ' +
+                                    pillStyle
+                                  }
+                                >
+                                  {isFree
+                                    ? 'שישי פנוי (אין שיעור)'
+                                    : isMakeup
+                                    ? 'תאריך השלמה'
+                                    : isEvent
+                                    ? 'אירוע בית ספרי'
+                                    : ev.sessionNum || 'שיעור קורס'}
+                                </span>
+                                {isPast && (
+                                  <span className="text-[11px] font-semibold bg-slate-200/80 text-slate-600 px-2 py-0.5 rounded-full">
+                                    התקיים
+                                  </span>
+                                )}
+                                <span className="text-xs font-medium text-[#4F5D57] inline-flex items-center gap-1">
+                                  <Clock className="w-3.5 h-3.5" />
+                                  יום {ev.dayName} • {ev.hours}
+                                </span>
+                              </div>
+
+                              <h5 className="text-base font-bold text-[#232A26] break-words">
+                                {ev.title}
+                              </h5>
+
+                              <div className="flex items-center gap-3 text-xs text-[#5E6A64] flex-wrap">
+                                {ev.lecturer && (
+                                  <span className="inline-flex items-center gap-1">
+                                    <User className="w-3.5 h-3.5 text-[#1F6F5B]" />
+                                    {ev.lecturer}
+                                  </span>
+                                )}
+                                {ev.location && (
+                                  <span className="inline-flex items-center gap-1 font-semibold text-[#1F6F5B] bg-white px-2 py-0.5 rounded-md border border-[#D4E6DF]">
+                                    <MapPin className="w-3.5 h-3.5" />
+                                    {ev.location}
+                                  </span>
+                                )}
+                                {ev.note && <span>{ev.note}</span>}
+                              </div>
+                            </div>
+
+                            <div className="flex items-center gap-2 shrink-0">
+                              <button
+                                onClick={() => openEditSessionModal(ev)}
+                                className="p-2 text-[#5E6A64] hover:text-[#355C7D] bg-white rounded-xl border border-[#DCE4E0]"
+                                title="עריכת מפגש"
+                              >
+                                <Pencil className="w-4 h-4" />
+                              </button>
+                              {!isFree && (
+                                <button
+                                  onClick={() => handleDownloadICS(ev)}
+                                  className="inline-flex items-center gap-1.5 text-xs font-bold text-white bg-[#355C7D] hover:bg-[#2A4964] px-3.5 py-2 rounded-xl"
+                                >
+                                  <CalendarPlus className="w-3.5 h-3.5" />
+                                  {downloadedId === ev.id ? 'נשמר ליומן' : 'הוסף ליומן'}
+                                </button>
+                              )}
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </section>
+
                 <section className="bg-white rounded-3xl border border-[#D4DFEA] p-3.5 sm:p-5 shadow-[0_6px_24px_rgba(53,92,125,0.06)]">
                   <div className="flex items-center justify-between gap-2 mb-3">
                     <button
@@ -1012,7 +1139,7 @@ export default function App() {
                         {currentMonthObj.fullLabel}
                       </h3>
                       <p className="text-[11px] text-[#5E6A64]">
-                        לחצי על תאריך לצפייה בפרטי השיעור, הרטריט או יום ההשלמה
+                        לחצי על תאריך לעדכון הפירוט למעלה
                       </p>
                     </div>
 
@@ -1167,126 +1294,6 @@ export default function App() {
                     })}
                   </div>
                 </section>
-
-                <section className="bg-white rounded-3xl border border-[#D4DFEA] p-4 sm:p-5 shadow-[0_4px_18px_rgba(35,42,38,0.05)]">
-                  <div className="flex items-center justify-between gap-2 mb-3 flex-wrap">
-                    <div className="flex items-center gap-2">
-                      <Calendar className="w-4 h-4 text-[#355C7D]" />
-                      <h4 className="text-sm sm:text-base font-bold text-[#232A26]">
-                        פירוט לתאריך {formatHebrewDate(selectedCalendarDate)}
-                      </h4>
-                    </div>
-                    <button
-                      onClick={openAddSessionModal}
-                      className="text-xs font-bold text-[#355C7D] hover:underline inline-flex items-center gap-1"
-                    >
-                      <Plus className="w-3.5 h-3.5" />
-                      הוספת אירוע לתאריך זה
-                    </button>
-                  </div>
-
-                  {selectedDayEvents.length === 0 ? (
-                    <div className="bg-[#F8FAFC] rounded-2xl p-4 text-xs sm:text-sm text-[#5E6A64] flex items-center justify-between gap-2 flex-wrap">
-                      <span>אין מפגש או אירוע רשום בתאריך זה.</span>
-                      <span className="text-[11px] text-[#7C8882]">
-                        הסילבוס מוגדר &ldquo;לא סופי&rdquo; ועשוי להתעדכן
-                      </span>
-                    </div>
-                  ) : (
-                    <div className="space-y-3">
-                      {selectedDayEvents.map((ev) => {
-                        const isFree = ev.type === 'free';
-                        const isMakeup = ev.type === 'makeup';
-                        const isEvent = ev.type === 'event';
-                        const cardStyle = isFree
-                          ? 'bg-slate-50 border-slate-200 border-r-slate-400'
-                          : isMakeup
-                          ? 'bg-amber-50/70 border-amber-200 border-r-amber-500'
-                          : isEvent
-                          ? 'bg-indigo-50/60 border-indigo-200 border-r-indigo-600'
-                          : 'bg-[#F4FAF7] border-[#CBE3DA] border-r-[#1F6F5B]';
-                        const pillStyle = isFree
-                          ? 'bg-slate-200 text-slate-800'
-                          : isMakeup
-                          ? 'bg-amber-100 text-amber-900'
-                          : isEvent
-                          ? 'bg-indigo-100 text-indigo-900'
-                          : 'bg-[#DFF1EB] text-[#175747]';
-                        return (
-                          <div
-                            key={ev.id}
-                            className={
-                              'rounded-2xl border p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-r-4 ' +
-                              cardStyle
-                            }
-                          >
-                            <div className="space-y-1 min-w-0">
-                              <div className="flex items-center gap-2 flex-wrap">
-                                <span
-                                  className={
-                                    'text-[11px] font-bold px-2.5 py-0.5 rounded-full ' +
-                                    pillStyle
-                                  }
-                                >
-                                  {isFree
-                                    ? 'שישי פנוי (אין שיעור)'
-                                    : isMakeup
-                                    ? 'תאריך השלמה'
-                                    : isEvent
-                                    ? 'אירוע בית ספרי'
-                                    : ev.sessionNum || 'שיעור קורס'}
-                                </span>
-                                <span className="text-xs font-medium text-[#4F5D57] inline-flex items-center gap-1">
-                                  <Clock className="w-3.5 h-3.5" />
-                                  יום {ev.dayName} • {ev.hours}
-                                </span>
-                              </div>
-
-                              <h5 className="text-base font-bold text-[#232A26] break-words">
-                                {ev.title}
-                              </h5>
-
-                              <div className="flex items-center gap-3 text-xs text-[#5E6A64] flex-wrap">
-                                {ev.lecturer && (
-                                  <span className="inline-flex items-center gap-1">
-                                    <User className="w-3.5 h-3.5 text-[#1F6F5B]" />
-                                    {ev.lecturer}
-                                  </span>
-                                )}
-                                {ev.location && (
-                                  <span className="inline-flex items-center gap-1 font-semibold text-[#1F6F5B] bg-white px-2 py-0.5 rounded-md border border-[#D4E6DF]">
-                                    <MapPin className="w-3.5 h-3.5" />
-                                    {ev.location}
-                                  </span>
-                                )}
-                                {ev.note && <span>{ev.note}</span>}
-                              </div>
-                            </div>
-
-                            <div className="flex items-center gap-2 shrink-0">
-                              <button
-                                onClick={() => openEditSessionModal(ev)}
-                                className="p-2 text-[#5E6A64] hover:text-[#355C7D] bg-white rounded-xl border border-[#DCE4E0]"
-                                title="עריכת מפגש"
-                              >
-                                <Pencil className="w-4 h-4" />
-                              </button>
-                              {!isFree && (
-                                <button
-                                  onClick={() => handleDownloadICS(ev)}
-                                  className="inline-flex items-center gap-1.5 text-xs font-bold text-white bg-[#355C7D] hover:bg-[#2A4964] px-3.5 py-2 rounded-xl"
-                                >
-                                  <CalendarPlus className="w-3.5 h-3.5" />
-                                  {downloadedId === ev.id ? 'נשמר ליומן' : 'הוסף ליומן'}
-                                </button>
-                              )}
-                            </div>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  )}
-                </section>
               </div>
             ) : (
               <div className="space-y-4">
@@ -1330,44 +1337,103 @@ export default function App() {
                     const isFree = session.type === 'free';
                     const isMakeup = session.type === 'makeup';
                     const isEvent = session.type === 'event';
-                    const cardStyle = isFree
+                    const isPast = session.date < todayIso;
+
+                    const cardStyle = isPast
+                      ? 'bg-slate-100/85 border-slate-200/90 border-r-slate-300 opacity-75'
+                      : isFree
                       ? 'bg-slate-50 border-slate-200 border-r-slate-400'
                       : isMakeup
                       ? 'bg-amber-50/60 border-amber-200 border-r-amber-500'
                       : isEvent
                       ? 'bg-indigo-50/50 border-indigo-200 border-r-indigo-600'
                       : 'bg-white border-[#DCE7E2] border-r-[#1F6F5B]';
+
                     return (
                       <article
                         key={session.id}
                         className={
-                          'min-w-0 rounded-2xl border p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-r-4 ' +
+                          'min-w-0 rounded-2xl border p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-r-4 transition-colors ' +
                           cardStyle
                         }
                       >
                         <div className="flex items-start sm:items-center gap-3 min-w-0">
-                          <div className="w-24 shrink-0 rounded-xl px-2 py-1.5 text-center bg-white border border-[#DCE4E0]">
-                            <div className="text-xs font-bold text-[#232A26]">
+                          <div
+                            className={
+                              'w-24 shrink-0 rounded-xl px-2 py-1.5 text-center border ' +
+                              (isPast
+                                ? 'bg-slate-200/70 border-slate-300/70'
+                                : 'bg-white border-[#DCE4E0]')
+                            }
+                          >
+                            <div
+                              className={
+                                'text-xs font-bold ' +
+                                (isPast ? 'text-slate-500' : 'text-[#232A26]')
+                              }
+                            >
                               {formatHebrewDate(session.date)}
                             </div>
-                            <div className="text-[11px] text-[#5E6A64]">יום {session.dayName}</div>
+                            <div
+                              className={
+                                'text-[11px] ' +
+                                (isPast ? 'text-slate-400' : 'text-[#5E6A64]')
+                              }
+                            >
+                              יום {session.dayName}
+                            </div>
                           </div>
+
                           <div className="min-w-0 space-y-0.5">
                             <div className="flex items-center gap-1.5 flex-wrap">
-                              <span className="text-[11px] text-[#5E6A64]">{session.hours}</span>
+                              {isPast && (
+                                <span className="text-[11px] font-bold text-slate-600 bg-slate-200 px-2 py-0.5 rounded-full">
+                                  התקיים
+                                </span>
+                              )}
+                              <span
+                                className={
+                                  'text-[11px] ' +
+                                  (isPast ? 'text-slate-400' : 'text-[#5E6A64]')
+                                }
+                              >
+                                {session.hours}
+                              </span>
                               {session.sessionNum && (
-                                <span className="text-[11px] font-semibold text-[#1F6F5B] bg-[#E8F4F0] px-2 py-0.5 rounded-full">
+                                <span
+                                  className={
+                                    'text-[11px] font-semibold px-2 py-0.5 rounded-full ' +
+                                    (isPast
+                                      ? 'bg-slate-200/80 text-slate-500'
+                                      : 'text-[#1F6F5B] bg-[#E8F4F0]')
+                                  }
+                                >
                                   {session.sessionNum}
                                 </span>
                               )}
                             </div>
-                            <h4 className="text-sm sm:text-base font-bold text-[#232A26] break-words">
+                            <h4
+                              className={
+                                'text-sm sm:text-base font-bold break-words ' +
+                                (isPast ? 'text-slate-500' : 'text-[#232A26]')
+                              }
+                            >
                               {session.title}
                             </h4>
-                            <div className="text-xs text-[#5E6A64] flex items-center gap-2 flex-wrap">
+                            <div
+                              className={
+                                'text-xs flex items-center gap-2 flex-wrap ' +
+                                (isPast ? 'text-slate-400' : 'text-[#5E6A64]')
+                              }
+                            >
                               {session.lecturer && <span>{session.lecturer}</span>}
                               {session.location && (
-                                <span className="font-semibold text-[#1F6F5B]">
+                                <span
+                                  className={
+                                    'font-semibold ' +
+                                    (isPast ? 'text-slate-500' : 'text-[#1F6F5B]')
+                                  }
+                                >
                                   • {session.location}
                                 </span>
                               )}
@@ -1375,7 +1441,7 @@ export default function App() {
                           </div>
                         </div>
 
-                        {!isFree && (
+                        {!isFree && !isPast && (
                           <button
                             onClick={() => handleDownloadICS(session)}
                             className="self-end sm:self-center inline-flex items-center gap-1 text-xs font-semibold text-[#355C7D] bg-[#EEF3F8] hover:bg-[#DFE8F1] px-3 py-1.5 rounded-xl shrink-0"
@@ -1804,49 +1870,58 @@ export default function App() {
         )}
       </main>
 
-      <nav className="md:hidden fixed bottom-0 inset-x-0 bg-white/95 backdrop-blur-md border-t border-[#DCE4E0] px-2 py-2 flex items-center justify-around z-30 shadow-[0_-4px_16px_rgba(35,42,38,0.05)]">
+      <button
+        onClick={openAddModal}
+        className={
+          'md:hidden fixed bottom-20 left-4 z-30 flex items-center gap-1.5 px-4 py-3 rounded-2xl text-white text-xs font-bold shadow-[0_8px_22px_rgba(0,0,0,0.22)] active:scale-95 transition-all ' +
+          topBarClass
+        }
+        aria-label="הוספת פריט חדש"
+      >
+        <Plus className="w-4 h-4" />
+        <span>
+          {isSchedule ? 'הוספת מפגש' : isKitchen ? 'הוספת מתכון' : 'הוספה'}
+        </span>
+      </button>
+
+      <nav className="md:hidden fixed bottom-0 inset-x-0 bg-white/95 backdrop-blur-md border-t border-[#DCE4E0] px-2 py-1.5 grid grid-cols-3 items-center z-30 shadow-[0_-4px_16px_rgba(35,42,38,0.05)]">
         <button
           onClick={() => setActiveSpace('library')}
           className={
-            'flex flex-col items-center gap-1 px-2.5 py-1 rounded-xl text-[11px] font-semibold transition-colors ' +
-            (activeSpace === 'library' ? 'text-[#1F6F5B]' : 'text-[#6F7B75]')
+            'flex flex-col items-center justify-center gap-1 py-1.5 rounded-xl text-[11px] font-semibold transition-colors ' +
+            (activeSpace === 'library'
+              ? 'text-[#1F6F5B] bg-[#EEF7F4]'
+              : 'text-[#6F7B75]')
           }
         >
           <BookOpen className="w-5 h-5" />
-          ספריית לימוד
+          <span>ספריית לימוד</span>
         </button>
 
         <button
           onClick={() => setActiveSpace('schedule')}
           className={
-            'flex flex-col items-center gap-1 px-2.5 py-1 rounded-xl text-[11px] font-semibold transition-colors ' +
-            (activeSpace === 'schedule' ? 'text-[#355C7D]' : 'text-[#6F7B75]')
+            'flex flex-col items-center justify-center gap-1 py-1.5 rounded-xl text-[11px] font-semibold transition-colors ' +
+            (activeSpace === 'schedule'
+              ? 'text-[#355C7D] bg-[#EEF3F8]'
+              : 'text-[#6F7B75]')
           }
         >
           <Calendar className="w-5 h-5" />
-          לוח מפגשים
-        </button>
-
-        <button
-          onClick={openAddModal}
-          className={
-            'flex items-center justify-center w-12 h-12 -mt-6 rounded-2xl text-white shadow-lg active:scale-95 transition-all ' +
-            topBarClass
-          }
-          aria-label="הוספה"
-        >
-          <Plus className="w-6 h-6" />
+          <span>לוח מפגשים</span>
         </button>
 
         <button
           onClick={() => setActiveSpace('kitchen')}
           className={
-            'flex flex-col items-center gap-1 px-2.5 py-1 rounded-xl text-[11px] font-semibold transition-colors ' +
-            (activeSpace === 'kitchen' ? 'text-[#C85A28]' : 'text-[#6F7B75]')
+            'flex flex-col items-center justify-center gap-1 py-1.5 rounded-xl text-[11px] font-semibold transition-colors ' +
+            (activeSpace === 'kitchen'
+              ? 'text-[#C85A28] bg-[#FFF7EE]'
+              : 'text-[#6F7B75]')
           }
         >
           <Utensils className="w-5 h-5" />
-          המתכונים שלנו
+          <span>המתכונים שלנו</span>
         </button>
       </nav>
 
