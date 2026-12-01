@@ -939,14 +939,14 @@ export default function App() {
             )}
 
             <section className="bg-white/95 rounded-3xl border border-[#D4DFEA] p-3.5 sm:p-4 shadow-[0_4px_20px_rgba(35,42,38,0.04)] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div className="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0 no-scrollbar">
+              <div className="flex flex-wrap items-center gap-1.5">
                 <span className="text-xs font-semibold text-[#5E6A64] shrink-0">שנה:</span>
                 {Object.keys(YEARS_AND_COURSES).map((yr) => (
                   <button
                     key={yr}
                     onClick={() => setScheduleYear(yr)}
                     className={
-                      'px-3 py-1.5 rounded-xl text-xs font-semibold shrink-0 transition-all ' +
+                      'px-3 py-1.5 rounded-xl text-xs font-semibold transition-all ' +
                       (scheduleYear === yr
                         ? 'bg-[#355C7D] text-white shadow-2xs'
                         : 'bg-[#EEF3F8] text-[#3B4D5E] hover:bg-[#E0E9F2]')
@@ -1492,14 +1492,15 @@ export default function App() {
 
               {activeSpace === 'library' ? (
                 <>
-                  <div className="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar">
+                  {/* 1. שנים נפרסות בנוחות ללא גלילה אופקית */}
+                  <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
                     <span className="text-xs font-semibold text-[#5E6A64] shrink-0">שנה:</span>
                     {Object.keys(YEARS_AND_COURSES).map((year) => (
                       <button
                         key={year}
                         onClick={() => handleYearChange(year)}
                         className={
-                          'px-3.5 py-1.5 rounded-xl text-xs font-semibold shrink-0 transition-all ' +
+                          'px-2.5 sm:px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all ' +
                           (selectedYear === year
                             ? 'bg-[#1F6F5B] text-white shadow-2xs'
                             : 'bg-[#EEF4F1] text-[#3E4C46] hover:bg-[#DFECE6]')
@@ -1511,7 +1512,7 @@ export default function App() {
                     <button
                       onClick={() => handleYearChange('all')}
                       className={
-                        'px-3.5 py-1.5 rounded-xl text-xs font-semibold shrink-0 transition-all ' +
+                        'px-2.5 sm:px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all ' +
                         (selectedYear === 'all'
                           ? 'bg-[#1F6F5B] text-white shadow-2xs'
                           : 'bg-[#EEF4F1] text-[#3E4C46] hover:bg-[#DFECE6]')
@@ -1552,7 +1553,8 @@ export default function App() {
                     </div>
                   )}
 
-                  <div className="flex items-center gap-2 overflow-x-auto pt-2.5 border-t border-[#EAF0ED] no-scrollbar">
+                  {/* 2. קטגוריות התוכן נפרסות על יותר משורה אחת ללא גלילה אופקית */}
+                  <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 pt-2.5 border-t border-[#EAF0ED]">
                     {STUDY_CATEGORIES.map((cat) => {
                       const Icon = cat.icon;
                       return (
@@ -1560,7 +1562,7 @@ export default function App() {
                           key={cat.id}
                           onClick={() => setSelectedCategory(cat.id)}
                           className={
-                            'flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-semibold shrink-0 transition-all ' +
+                            'flex items-center gap-1.5 px-3 sm:px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all ' +
                             (selectedCategory === cat.id
                               ? 'bg-[#1F6F5B] text-white shadow-2xs'
                               : 'text-[#4F5D57] bg-[#F5F8F7] hover:bg-[#EBF1EE]')
