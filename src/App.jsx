@@ -41,6 +41,7 @@ import {
   User,
   Upload,
   Download,
+  Video,
 } from 'lucide-react';
 
 const firebaseConfig = {
@@ -187,10 +188,17 @@ function buildIcsEventLines(session) {
   const description = [
     session.lecturer ? 'מרצה: ' + session.lecturer : '',
     session.sessionNum || '',
+    session.zoomUrl ? 'קישור לזום: ' + session.zoomUrl : '',
     session.note || '',
   ]
     .filter(Boolean)
     .join(' | ');
+
+  const locationValue = session.zoomUrl
+    ? session.zoomUrl
+    : session.type === 'zoom'
+    ? 'Zoom (מפגש מקוון)'
+    : session.location || 'קמפוס עיינות';
 
   return [
     'BEGIN:VEVENT',
@@ -199,7 +207,7 @@ function buildIcsEventLines(session) {
     'DTSTART:' + y + m + d + 'T' + startTime,
     'DTEND:' + y + m + d + 'T' + endTime,
     'SUMMARY:' + session.title,
-    'LOCATION:' + (session.location || 'קמפוס עיינות'),
+    'LOCATION:' + locationValue,
     'DESCRIPTION:' + description,
     'END:VEVENT',
   ];
@@ -341,6 +349,7 @@ export default function App() {
   const [sTitle, setSTitle] = useState('');
   const [sLecturer, setSLecturer] = useState('');
   const [sLocation, setSLocation] = useState('');
+  const [sZoomUrl, setSZoomUrl] = useState('');
   const [sNote, setSNote] = useState('');
   const [bulkImportText, setBulkImportText] = useState('');
 
@@ -564,6 +573,7 @@ export default function App() {
       .filter((item) => {
         if (item.year !== scheduleYear) return false;
         if (scheduleFilter === 'course' && item.type !== 'course') return false;
+        if (scheduleFilter === 'zoom' && item.type !== 'zoom') return false;
         if (scheduleFilter === 'free' && !(item.type === 'free' || item.isNoRegularClass)) return false;
         if (scheduleFilter === 'makeup' && item.type !== 'makeup') return false;
         if (scheduleFilter === 'event' && item.type !== 'event') return false;
@@ -581,7 +591,8 @@ export default function App() {
             ' ' +
             formatHebrewDate(item.date) +
             ' ' +
-            item.dayName
+            item.dayName +
+            (item.type === 'zoom' ? ' זום zoom' : '')
           ).toLowerCase();
           if (!hay.includes(q)) return false;
         }
@@ -614,6 +625,7 @@ export default function App() {
     setSTitle('');
     setSLecturer('');
     setSLocation('');
+    setSZoomUrl('');
     setSNote('');
     setBulkImportText('');
     setIsScheduleModalOpen(true);
@@ -629,6 +641,7 @@ export default function App() {
     setSTitle(session.title);
     setSLecturer(session.lecturer || '');
     setSLocation(session.location || '');
+    setSZoomUrl(session.zoomUrl || '');
     setSNote(session.note || '');
     setIsScheduleModalOpen(true);
   };
@@ -636,6 +649,11 @@ export default function App() {
   const handleSaveSingleSession = (e) => {
     e.preventDefault();
     if (!sTitle.trim() || !sDate) return;
+
+    const cleanZoomUrl = sZoomUrl.trim();
+    const resolvedLocation =
+      sType === 'zoom' && !sLocation.trim() ? 'Zoom (אונליין)' : sLocation.trim();
+    const shortPrefix = sType === 'zoom' ? 'זום: ' : '';
 
     if (editingSession) {
       setScheduleItems((prev) =>
@@ -647,10 +665,11 @@ export default function App() {
                 dayName: sDayName,
                 hours: sHours,
                 type: sType,
-                shortLabel: sTitle.trim().slice(0, 18),
+                shortLabel: (shortPrefix + sTitle.trim()).slice(0, 18),
                 title: sTitle.trim(),
                 lecturer: sLecturer.trim(),
-                location: sLocation.trim(),
+                location: resolvedLocation,
+                zoomUrl: cleanZoomUrl,
                 note: sNote.trim(),
               }
             : item
@@ -664,10 +683,11 @@ export default function App() {
         dayName: sDayName,
         hours: sHours,
         type: sType,
-        shortLabel: sTitle.trim().slice(0, 18),
+        shortLabel: (shortPrefix + sTitle.trim()).slice(0, 18),
         title: sTitle.trim(),
         lecturer: sLecturer.trim(),
-        location: sLocation.trim(),
+        location: resolvedLocation,
+        zoomUrl: cleanZoomUrl,
         note: sNote.trim(),
       };
       setScheduleItems((prev) => [...prev, newItem]);
@@ -699,17 +719,24 @@ export default function App() {
         }
       }
       const titleText = parts[3] || 'שיעור קורס';
+      const locText = parts[5] || '';
+      const isZoomLine =
+        locText.toLowerCase().includes('zoom') ||
+        locText.includes('זום') ||
+        titleText.includes('זום');
+      const zoomLink = parts[6] || (locText.startsWith('http') ? locText : '');
       return {
         id: 'bulk-' + Date.now() + '-' + idx,
         year: scheduleYear,
         date: isoDate,
         dayName: parts[1] || 'שישי',
         hours: parts[2] || '08:30-13:30',
-        type: 'course',
-        shortLabel: titleText.slice(0, 18),
+        type: isZoomLine ? 'zoom' : 'course',
+        shortLabel: (isZoomLine ? 'זום: ' : '') + titleText.slice(0, 14),
         title: titleText,
         lecturer: parts[4] || '',
-        location: parts[5] || '',
+        location: isZoomLine && !locText ? 'Zoom (אונליין)' : locText,
+        zoomUrl: zoomLink,
         note: '',
       };
     });
@@ -895,6 +922,12 @@ export default function App() {
                     <span className="text-[11px] font-bold bg-white/15 px-2.5 py-0.5 rounded-full">
                       המפגש הקרוב ביומן
                     </span>
+                    {nextUpcomingSession.type === 'zoom' && (
+                      <span className="text-[11px] font-bold bg-sky-400/30 border border-sky-200/40 px-2.5 py-0.5 rounded-full inline-flex items-center gap-1">
+                        <Video className="w-3 h-3" />
+                        מפגש זום
+                      </span>
+                    )}
                     <span className="text-xs font-semibold text-white/90">
                       יום {nextUpcomingSession.dayName} • {formatHebrewDate(nextUpcomingSession.date)} ({nextUpcomingSession.hours})
                     </span>
@@ -918,7 +951,18 @@ export default function App() {
                   </div>
                 </div>
 
-                <div className="flex items-center gap-2 shrink-0">
+                <div className="flex items-center gap-2 shrink-0 flex-wrap">
+                  {nextUpcomingSession.zoomUrl && (
+                    <a
+                      href={nextUpcomingSession.zoomUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1.5 bg-sky-400 hover:bg-sky-300 text-slate-900 px-3.5 py-2 rounded-xl text-xs font-bold shadow-2xs transition-colors"
+                    >
+                      <Video className="w-4 h-4" />
+                      כניסה לזום
+                    </a>
+                  )}
                   <button
                     onClick={() => handleDownloadICS(nextUpcomingSession)}
                     className="inline-flex items-center gap-1.5 bg-white text-[#274661] hover:bg-slate-100 px-3.5 py-2 rounded-xl text-xs font-bold shadow-2xs transition-colors"
@@ -990,7 +1034,7 @@ export default function App() {
                   className="inline-flex items-center gap-1 text-xs font-bold text-[#355C7D] bg-[#EEF3F8] hover:bg-[#DFE8F1] px-3 py-2 rounded-xl transition-colors"
                 >
                   <Upload className="w-3.5 h-3.5" />
-                  ייבוא / עריכה
+                  הוספה / עריכה
                 </button>
               </div>
             </section>
@@ -1010,7 +1054,7 @@ export default function App() {
                       className="text-xs font-bold text-[#355C7D] hover:underline inline-flex items-center gap-1"
                     >
                       <Plus className="w-3.5 h-3.5" />
-                      הוספת אירוע לתאריך זה
+                      הוספת אירוע / זום לתאריך זה
                     </button>
                   </div>
 
@@ -1027,9 +1071,12 @@ export default function App() {
                         const isFree = ev.type === 'free';
                         const isMakeup = ev.type === 'makeup';
                         const isEvent = ev.type === 'event';
+                        const isZoom = ev.type === 'zoom';
                         const isPast = ev.date < todayIso;
                         const cardStyle = isFree
                           ? 'bg-slate-50 border-slate-200 border-r-slate-400'
+                          : isZoom
+                          ? 'bg-sky-50/80 border-sky-200 border-r-sky-500'
                           : isMakeup
                           ? 'bg-amber-50/70 border-amber-200 border-r-amber-500'
                           : isEvent
@@ -1037,6 +1084,8 @@ export default function App() {
                           : 'bg-[#F4FAF7] border-[#CBE3DA] border-r-[#1F6F5B]';
                         const pillStyle = isFree
                           ? 'bg-slate-200 text-slate-800'
+                          : isZoom
+                          ? 'bg-sky-100 text-sky-900'
                           : isMakeup
                           ? 'bg-amber-100 text-amber-900'
                           : isEvent
@@ -1054,12 +1103,15 @@ export default function App() {
                               <div className="flex items-center gap-2 flex-wrap">
                                 <span
                                   className={
-                                    'text-[11px] font-bold px-2.5 py-0.5 rounded-full ' +
+                                    'text-[11px] font-bold px-2.5 py-0.5 rounded-full inline-flex items-center gap-1 ' +
                                     pillStyle
                                   }
                                 >
+                                  {isZoom && <Video className="w-3 h-3" />}
                                   {isFree
                                     ? 'שישי פנוי (אין שיעור)'
+                                    : isZoom
+                                    ? 'מפגש זום'
                                     : isMakeup
                                     ? 'תאריך השלמה'
                                     : isEvent
@@ -1089,8 +1141,19 @@ export default function App() {
                                   </span>
                                 )}
                                 {ev.location && (
-                                  <span className="inline-flex items-center gap-1 font-semibold text-[#1F6F5B] bg-white px-2 py-0.5 rounded-md border border-[#D4E6DF]">
-                                    <MapPin className="w-3.5 h-3.5" />
+                                  <span
+                                    className={
+                                      'inline-flex items-center gap-1 font-semibold bg-white px-2 py-0.5 rounded-md border ' +
+                                      (isZoom
+                                        ? 'text-sky-700 border-sky-200'
+                                        : 'text-[#1F6F5B] border-[#D4E6DF]')
+                                    }
+                                  >
+                                    {isZoom ? (
+                                      <Video className="w-3.5 h-3.5" />
+                                    ) : (
+                                      <MapPin className="w-3.5 h-3.5" />
+                                    )}
                                     {ev.location}
                                   </span>
                                 )}
@@ -1098,7 +1161,18 @@ export default function App() {
                               </div>
                             </div>
 
-                            <div className="flex items-center gap-2 shrink-0">
+                            <div className="flex items-center gap-2 shrink-0 flex-wrap">
+                              {ev.zoomUrl && (
+                                <a
+                                  href={ev.zoomUrl}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="inline-flex items-center gap-1.5 text-xs font-bold text-white bg-sky-600 hover:bg-sky-700 px-3.5 py-2 rounded-xl"
+                                >
+                                  <Video className="w-3.5 h-3.5" />
+                                  כניסה לזום
+                                </a>
+                              )}
                               <button
                                 onClick={() => openEditSessionModal(ev)}
                                 className="p-2 text-[#5E6A64] hover:text-[#355C7D] bg-white rounded-xl border border-[#DCE4E0]"
@@ -1178,6 +1252,10 @@ export default function App() {
                       שיעור קורס
                     </span>
                     <span className="inline-flex items-center gap-1.5">
+                      <span className="w-2.5 h-2.5 rounded-full bg-sky-500" />
+                      מפגש זום
+                    </span>
+                    <span className="inline-flex items-center gap-1.5">
                       <span className="w-2.5 h-2.5 rounded-full bg-indigo-600" />
                       רטריט / במת מסירה
                     </span>
@@ -1228,6 +1306,8 @@ export default function App() {
                       if (primaryEvent) {
                         if (primaryEvent.type === 'course') {
                           cellBg = 'bg-[#EDF7F3] border-[#B8DDD0] hover:border-[#1F6F5B]';
+                        } else if (primaryEvent.type === 'zoom') {
+                          cellBg = 'bg-sky-50/90 border-sky-200 hover:border-sky-500';
                         } else if (primaryEvent.type === 'event') {
                           cellBg = 'bg-indigo-50/90 border-indigo-200 hover:border-indigo-500';
                         } else if (primaryEvent.type === 'makeup') {
@@ -1242,6 +1322,7 @@ export default function App() {
                       let badgeClass = 'bg-slate-200 text-slate-700';
                       if (primaryEvent) {
                         if (primaryEvent.type === 'course') badgeClass = 'bg-[#1F6F5B] text-white';
+                        else if (primaryEvent.type === 'zoom') badgeClass = 'bg-sky-500 text-white';
                         else if (primaryEvent.type === 'event') badgeClass = 'bg-indigo-600 text-white';
                         else if (primaryEvent.type === 'makeup') badgeClass = 'bg-amber-500 text-white';
                       }
@@ -1304,7 +1385,7 @@ export default function App() {
                       type="text"
                       value={scheduleSearch}
                       onChange={(e) => setScheduleSearch(e.target.value)}
-                      placeholder="חיפוש לפי קורס, מרצה, תאריך (למשל 23/04), או מיקום..."
+                      placeholder="חיפוש לפי קורס, מרצה, תאריך (למשל 23/04), זום או מיקום..."
                       className="w-full bg-[#F9FBFA] border border-[#DCE4E0] rounded-2xl pr-10 pl-4 py-2 text-sm focus:outline-none focus:border-[#355C7D]"
                     />
                   </div>
@@ -1312,6 +1393,7 @@ export default function App() {
                     {[
                       { id: 'all', label: 'הכל' },
                       { id: 'course', label: 'שיעורי קורס' },
+                      { id: 'zoom', label: 'מפגשי זום' },
                       { id: 'free', label: 'ימי שישי ללא שיעור' },
                       { id: 'makeup', label: 'תאריכי השלמה' },
                       { id: 'event', label: 'רטריט ובמת מסירה' },
@@ -1335,6 +1417,7 @@ export default function App() {
                 <div className="space-y-2.5">
                   {listScheduleItems.map((session) => {
                     const isFree = session.type === 'free';
+                    const isZoom = session.type === 'zoom';
                     const isMakeup = session.type === 'makeup';
                     const isEvent = session.type === 'event';
                     const isPast = session.date < todayIso;
@@ -1343,6 +1426,8 @@ export default function App() {
                       ? 'bg-slate-100/85 border-slate-200/90 border-r-slate-300 opacity-75'
                       : isFree
                       ? 'bg-slate-50 border-slate-200 border-r-slate-400'
+                      : isZoom
+                      ? 'bg-sky-50/70 border-sky-200 border-r-sky-500'
                       : isMakeup
                       ? 'bg-amber-50/60 border-amber-200 border-r-amber-500'
                       : isEvent
@@ -1391,6 +1476,19 @@ export default function App() {
                                   התקיים
                                 </span>
                               )}
+                              {isZoom && (
+                                <span
+                                  className={
+                                    'text-[11px] font-bold px-2 py-0.5 rounded-full inline-flex items-center gap-1 ' +
+                                    (isPast
+                                      ? 'bg-slate-200/80 text-slate-500'
+                                      : 'bg-sky-100 text-sky-800')
+                                  }
+                                >
+                                  <Video className="w-3 h-3" />
+                                  זום
+                                </span>
+                              )}
                               <span
                                 className={
                                   'text-[11px] ' +
@@ -1431,7 +1529,11 @@ export default function App() {
                                 <span
                                   className={
                                     'font-semibold ' +
-                                    (isPast ? 'text-slate-500' : 'text-[#1F6F5B]')
+                                    (isPast
+                                      ? 'text-slate-500'
+                                      : isZoom
+                                      ? 'text-sky-700'
+                                      : 'text-[#1F6F5B]')
                                   }
                                 >
                                   • {session.location}
@@ -1442,13 +1544,26 @@ export default function App() {
                         </div>
 
                         {!isFree && !isPast && (
-                          <button
-                            onClick={() => handleDownloadICS(session)}
-                            className="self-end sm:self-center inline-flex items-center gap-1 text-xs font-semibold text-[#355C7D] bg-[#EEF3F8] hover:bg-[#DFE8F1] px-3 py-1.5 rounded-xl shrink-0"
-                          >
-                            <CalendarPlus className="w-3.5 h-3.5" />
-                            ליומן
-                          </button>
+                          <div className="flex items-center gap-1.5 self-end sm:self-center shrink-0">
+                            {session.zoomUrl && (
+                              <a
+                                href={session.zoomUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex items-center gap-1 text-xs font-bold text-white bg-sky-600 hover:bg-sky-700 px-3 py-1.5 rounded-xl"
+                              >
+                                <Video className="w-3.5 h-3.5" />
+                                כניסה
+                              </a>
+                            )}
+                            <button
+                              onClick={() => handleDownloadICS(session)}
+                              className="inline-flex items-center gap-1 text-xs font-semibold text-[#355C7D] bg-[#EEF3F8] hover:bg-[#DFE8F1] px-3 py-1.5 rounded-xl shrink-0"
+                            >
+                              <CalendarPlus className="w-3.5 h-3.5" />
+                              ליומן
+                            </button>
+                          </div>
                         )}
                       </article>
                     );
@@ -1492,7 +1607,6 @@ export default function App() {
 
               {activeSpace === 'library' ? (
                 <>
-                  {/* 1. שנים נפרסות בנוחות ללא גלילה אופקית */}
                   <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
                     <span className="text-xs font-semibold text-[#5E6A64] shrink-0">שנה:</span>
                     {Object.keys(YEARS_AND_COURSES).map((year) => (
@@ -1553,7 +1667,6 @@ export default function App() {
                     </div>
                   )}
 
-                  {/* 2. קטגוריות התוכן נפרסות על יותר משורה אחת ללא גלילה אופקית */}
                   <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 pt-2.5 border-t border-[#EAF0ED]">
                     {STUDY_CATEGORIES.map((cat) => {
                       const Icon = cat.icon;
@@ -1957,7 +2070,7 @@ export default function App() {
                   }
                 >
                   <Plus className="w-4 h-4" />
-                  מפגש בודד / עדכון
+                  מפגש בודד / זום
                 </button>
                 <button
                   type="button"
@@ -1979,9 +2092,10 @@ export default function App() {
               <form onSubmit={handleSaveSingleSession} className="space-y-3.5">
                 <div>
                   <label className="block text-xs font-bold text-[#49524D] mb-1">סוג יום</label>
-                  <div className="grid grid-cols-4 gap-1.5">
+                  <div className="grid grid-cols-3 sm:grid-cols-5 gap-1.5">
                     {[
                       { id: 'course', label: 'שיעור קורס' },
+                      { id: 'zoom', label: 'מפגש זום' },
                       { id: 'free', label: 'שישי פנוי' },
                       { id: 'makeup', label: 'השלמה' },
                       { id: 'event', label: 'אירוע/רטריט' },
@@ -1991,12 +2105,15 @@ export default function App() {
                         type="button"
                         onClick={() => setSType(t.id)}
                         className={
-                          'py-2 px-1.5 rounded-xl text-xs font-semibold border ' +
+                          'py-2 px-1.5 rounded-xl text-xs font-semibold border inline-flex items-center justify-center gap-1 ' +
                           (sType === t.id
-                            ? 'bg-[#E6EEF5] border-[#355C7D] text-[#274661]'
+                            ? t.id === 'zoom'
+                              ? 'bg-sky-100 border-sky-500 text-sky-900'
+                              : 'bg-[#E6EEF5] border-[#355C7D] text-[#274661]'
                             : 'bg-[#F9FBFA] border-[#DCE4E0] text-[#4F5D57]')
                         }
                       >
+                        {t.id === 'zoom' && <Video className="w-3 h-3" />}
                         {t.label}
                       </button>
                     ))}
@@ -2050,14 +2167,34 @@ export default function App() {
                     required
                     value={sTitle}
                     onChange={(e) => setSTitle(e.target.value)}
-                    placeholder="למשל: התמקדות + התמקדות ככלי טיפולי"
+                    placeholder={
+                      sType === 'zoom'
+                        ? 'למשל: מפגש תרגול / הדרכה בזום'
+                        : 'למשל: התמקדות + התמקדות ככלי טיפולי'
+                    }
                     className="w-full bg-[#F9FBFA] border border-[#DCE4E0] rounded-xl px-3.5 py-2 text-sm"
                   />
                 </div>
 
+                {(sType === 'zoom' || sZoomUrl) && (
+                  <div>
+                    <label className="block text-xs font-bold text-sky-800 mb-1">
+                      קישור למפגש זום (אופציונלי)
+                    </label>
+                    <input
+                      type="url"
+                      dir="ltr"
+                      value={sZoomUrl}
+                      onChange={(e) => setSZoomUrl(e.target.value)}
+                      placeholder="https://zoom.us/j/..."
+                      className="w-full bg-sky-50/60 border border-sky-200 rounded-xl px-3.5 py-2 text-sm text-left"
+                    />
+                  </div>
+                )}
+
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-xs font-bold text-[#49524D] mb-1">מרצה</label>
+                    <label className="block text-xs font-bold text-[#49524D] mb-1">מרצה / מנחה</label>
                     <input
                       type="text"
                       value={sLecturer}
@@ -2074,7 +2211,11 @@ export default function App() {
                       type="text"
                       value={sLocation}
                       onChange={(e) => setSLocation(e.target.value)}
-                      placeholder="למשל: ספריה / אולם ויצמן"
+                      placeholder={
+                        sType === 'zoom'
+                          ? 'Zoom (אונליין)'
+                          : 'למשל: ספריה / אולם ויצמן'
+                      }
                       className="w-full bg-[#F9FBFA] border border-[#DCE4E0] rounded-xl px-3.5 py-2 text-sm"
                     />
                   </div>
@@ -2093,7 +2234,12 @@ export default function App() {
 
                 <button
                   type="submit"
-                  className="w-full bg-[#355C7D] hover:bg-[#2A4964] text-white py-3 rounded-xl text-sm font-bold shadow-sm"
+                  className={
+                    'w-full text-white py-3 rounded-xl text-sm font-bold shadow-sm ' +
+                    (sType === 'zoom'
+                      ? 'bg-sky-600 hover:bg-sky-700'
+                      : 'bg-[#355C7D] hover:bg-[#2A4964]')
+                  }
                 >
                   {editingSession ? 'שמירת שינויים' : 'הוספה ללוח השנה'}
                 </button>
@@ -2103,13 +2249,13 @@ export default function App() {
                 <div className="bg-[#F2F6FA] border border-[#D4DFEA] rounded-2xl p-3 text-xs text-[#3B4D5E] space-y-1.5">
                   <p className="font-bold text-[#355C7D]">איך מייבאים סילבוס חדש בשנה הבאה?</p>
                   <p>
-                    מדביקים כאן רשימת שורות בפורמט אחיד (כל מפגש בשורה נפרדת):
+                    מדביקים כאן רשימת שורות בפורמט אחיד (כל מפגש בשורה נפרדת, אפשר להוסיף קישור לזום בסוף):
                   </p>
                   <div
                     className="bg-white p-2 rounded-lg text-[11px] text-[#232A26] border border-[#DCE5EE] font-mono"
                     dir="ltr"
                   >
-                    22/10/2027 | שישי | 08:30-13:30 | שם הקורס | שם המרצה | כיתה
+                    22/10/2027 | שישי | 08:30-13:30 | שם הקורס | שם המרצה | כיתה או זום | https://zoom.us/j/...
                   </div>
                 </div>
 
@@ -2119,7 +2265,7 @@ export default function App() {
                   value={bulkImportText}
                   onChange={(e) => setBulkImportText(e.target.value)}
                   placeholder={
-                    '22/10/2027 | שישי | 08:30-13:30 | פסיכופתולוגיה | ד"ר כהן | אולם ויצמן\n29/10/2027 | שישי | 08:30-13:30 | פסיכופתולוגיה | ד"ר כהן | אולם ויצמן'
+                    '22/10/2027 | שישי | 08:30-13:30 | פסיכופתולוגיה | ד"ר כהן | אולם ויצמן\n29/10/2027 | שישי | 08:30-13:30 | תרגול זום | ד"ר כהן | זום | https://zoom.us/j/123456'
                   }
                   className="w-full bg-[#F9FBFA] border border-[#DCE4E0] rounded-xl p-3 text-xs leading-relaxed"
                 />
