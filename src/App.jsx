@@ -4,6 +4,7 @@ import {
   getFirestore,
   collection,
   addDoc,
+  setDoc,
   onSnapshot,
   query,
   orderBy,
@@ -173,6 +174,44 @@ function formatHebrewDate(isoDate) {
   return parts[2] + '/' + parts[1] + '/' + parts[0];
 }
 
+function openGoogleCalendar(session) {
+  const parts = session.date.split('-');
+  const y = parts[0];
+  const m = parts[1];
+  const d = parts[2];
+  let startTime = '083000';
+  let endTime = '133000';
+  if (session.hours && session.hours.includes('-')) {
+    const times = session.hours.split('-');
+    startTime = times[0].trim().replace(':', '') + '00';
+    endTime = times[1].trim().replace(':', '') + '00';
+  }
+  const description = [
+    session.lecturer ? 'מרצה: ' + session.lecturer : '',
+    session.sessionNum || '',
+    session.zoomUrl ? 'קישור לזום: ' + session.zoomUrl : '',
+    session.note || '',
+  ]
+    .filter(Boolean)
+    .join('\n');
+
+  const locationValue = session.zoomUrl
+    ? session.zoomUrl
+    : session.type === 'zoom'
+    ? 'Zoom (מפגש מקוון)'
+    : session.location || 'קמפוס עיינות';
+
+  const url =
+    'https://calendar.google.com/calendar/render?action=TEMPLATE' +
+    '&text=' + encodeURIComponent(session.title) +
+    '&dates=' + y + m + d + 'T' + startTime + '/' + y + m + d + 'T' + endTime +
+    '&details=' + encodeURIComponent(description) +
+    '&location=' + encodeURIComponent(locationValue) +
+    '&ctz=Asia/Jerusalem';
+
+  window.open(url, '_blank', 'noopener,noreferrer');
+}
+
 function buildIcsEventLines(session) {
   const parts = session.date.split('-');
   const y = parts[0];
@@ -211,26 +250,6 @@ function buildIcsEventLines(session) {
     'DESCRIPTION:' + description,
     'END:VEVENT',
   ];
-}
-
-function downloadICSFile(session) {
-  const lines = [
-    'BEGIN:VCALENDAR',
-    'VERSION:2.0',
-    'PRODID:-//Ayanot 2026//Schedule//HE',
-    ...buildIcsEventLines(session),
-    'END:VCALENDAR',
-  ];
-  const icsContent = lines.join('\r\n');
-  const blob = new Blob([icsContent], { type: 'text/calendar;charset=utf-8' });
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement('a');
-  link.href = url;
-  link.setAttribute('download', 'ayanot-' + session.date + '.ics');
-  document.body.appendChild(link);
-  link.click();
-  document.body.removeChild(link);
-  URL.revokeObjectURL(url);
 }
 
 function downloadFullSyllabusICS(sessions) {
@@ -291,7 +310,6 @@ export default function App() {
   );
   const [selectedCategory, setSelectedCategory] = useState('all');
   const [searchQuery, setSearchQuery] = useState('');
-
   const [selectedDietTag, setSelectedDietTag] = useState('all');
 
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
@@ -320,7 +338,7 @@ export default function App() {
   const [submitting, setSubmitting] = useState(false);
 
   const todayIso = useMemo(() => getTodayIsoDate(), []);
-  const [scheduleItems, setScheduleItems] = useState(INITIAL_SCHEDULE);
+  const [cloudScheduleMap, setCloudScheduleMap] = useState({});
   const [scheduleYear, setScheduleYear] = useState("שנה א'");
   const [scheduleViewMode, setScheduleViewMode] = useState(() =>
     typeof window !== 'undefined' && window.innerWidth < 768 ? 'list' : 'calendar'
@@ -338,6 +356,7 @@ export default function App() {
   const [scheduleFilter, setScheduleFilter] = useState('all');
   const [scheduleSearch, setScheduleSearch] = useState('');
   const [downloadedId, setDownloadedId] = useState(null);
+  const [savingSchedule, setSavingSchedule] = useState(false);
 
   const [isScheduleModalOpen, setIsScheduleModalOpen] = useState(false);
   const [scheduleModalTab, setScheduleModalTab] = useState('single');
@@ -353,6 +372,7 @@ export default function App() {
   const [sNote, setSNote] = useState('');
   const [bulkImportText, setBulkImportText] = useState('');
 
+  // קריאת תכנים (ספרייה ומתכונים) מ-Firestore
   useEffect(() => {
     const q = query(collection(db, 'ayanot_items'), orderBy('createdAt', 'desc'));
     const unsubscribe = onSnapshot(
@@ -376,6 +396,36 @@ export default function App() {
     );
     return () => unsubscribe();
   }, []);
+
+  // קריאת לוח המפגשים (כולל מפגשי זום ועריכות) בזמן אמת מ-Firestore
+  useEffect(() => {
+    const unsubscribe = onSnapshot(
+      collection(db, 'ayanot_schedule'),
+      (snapshot) => {
+        const nextMap = {};
+        snapshot.docs.forEach((docSnap) => {
+          nextMap[docSnap.id] = { id: docSnap.id, ...docSnap.data() };
+        });
+        setCloudScheduleMap(nextMap);
+      },
+      (error) => {
+        console.error('Firestore schedule error:', error);
+      }
+    );
+    return () => unsubscribe();
+  }, []);
+
+  // מיזוג הסילבוס הבסיסי עם כל העדכונים ואירועי הזום שנשמרו בענן
+  const scheduleItems = useMemo(() => {
+    const merged = {};
+    INITIAL_SCHEDULE.forEach((item) => {
+      merged[item.id] = item;
+    });
+    Object.values(cloudScheduleMap).forEach((item) => {
+      merged[item.id] = item;
+    });
+    return Object.values(merged);
+  }, [cloudScheduleMap]);
 
   const handleYearChange = (year) => {
     setSelectedYear(year);
@@ -515,13 +565,13 @@ export default function App() {
   const handleShareWhatsApp = (item) => {
     const text =
       item.space === 'kitchen'
-        ? '🍲 *המתכונים שלנו:* ' +
+        ? '*המתכונים שלנו:* ' +
           item.title +
           '\n' +
           (item.note ? item.note + '\n' : '') +
           'לצפייה במתכון המלא באתר המחזור: ' +
           window.location.href
-        : '🌿 *המלצה מקמפוס עיינות (' +
+        : '*המלצה מקמפוס עיינות (' +
           item.course +
           '):*\n*' +
           item.title +
@@ -591,8 +641,7 @@ export default function App() {
             ' ' +
             formatHebrewDate(item.date) +
             ' ' +
-            item.dayName +
-            (item.type === 'zoom' ? ' זום zoom' : '')
+            item.dayName
           ).toLowerCase();
           if (!hay.includes(q)) return false;
         }
@@ -646,107 +695,102 @@ export default function App() {
     setIsScheduleModalOpen(true);
   };
 
-  const handleSaveSingleSession = (e) => {
+  const handleSaveSingleSession = async (e) => {
     e.preventDefault();
     if (!sTitle.trim() || !sDate) return;
+    setSavingSchedule(true);
 
-    const cleanZoomUrl = sZoomUrl.trim();
-    const resolvedLocation =
-      sType === 'zoom' && !sLocation.trim() ? 'Zoom (אונליין)' : sLocation.trim();
-    const shortPrefix = sType === 'zoom' ? 'זום: ' : '';
+    const finalLocation =
+      sType === 'zoom' ? sLocation.trim() || 'Zoom (מקוון)' : sLocation.trim();
+    const docId = editingSession ? editingSession.id : 'custom-' + Date.now();
+    const payload = {
+      id: docId,
+      year: scheduleYear,
+      date: sDate,
+      dayName: sDayName,
+      hours: sHours,
+      type: sType,
+      shortLabel: sTitle.trim().slice(0, 18),
+      title: sTitle.trim(),
+      lecturer: sLecturer.trim(),
+      location: finalLocation,
+      zoomUrl: sZoomUrl.trim(),
+      note: sNote.trim(),
+      sessionNum: editingSession && editingSession.sessionNum ? editingSession.sessionNum : '',
+    };
 
-    if (editingSession) {
-      setScheduleItems((prev) =>
-        prev.map((item) =>
-          item.id === editingSession.id
-            ? {
-                ...item,
-                date: sDate,
-                dayName: sDayName,
-                hours: sHours,
-                type: sType,
-                shortLabel: (shortPrefix + sTitle.trim()).slice(0, 18),
-                title: sTitle.trim(),
-                lecturer: sLecturer.trim(),
-                location: resolvedLocation,
-                zoomUrl: cleanZoomUrl,
-                note: sNote.trim(),
-              }
-            : item
-        )
-      );
-    } else {
-      const newItem = {
-        id: 'custom-' + Date.now(),
-        year: scheduleYear,
-        date: sDate,
-        dayName: sDayName,
-        hours: sHours,
-        type: sType,
-        shortLabel: (shortPrefix + sTitle.trim()).slice(0, 18),
-        title: sTitle.trim(),
-        lecturer: sLecturer.trim(),
-        location: resolvedLocation,
-        zoomUrl: cleanZoomUrl,
-        note: sNote.trim(),
-      };
-      setScheduleItems((prev) => [...prev, newItem]);
+    try {
+      await setDoc(doc(db, 'ayanot_schedule', docId), payload);
       setSelectedCalendarDate(sDate);
+      setIsScheduleModalOpen(false);
+    } catch (err) {
+      console.error('Error saving session:', err);
+      alert('שגיאה בשמירת המפגש בענן. ודאי שעדכנת את ה-Rules ב-Firebase Console עבור ayanot_schedule.');
+    } finally {
+      setSavingSchedule(false);
     }
-    setIsScheduleModalOpen(false);
   };
 
-  const handleBulkImport = (e) => {
+  const handleBulkImport = async (e) => {
     e.preventDefault();
     const lines = bulkImportText
       .split('\n')
       .map((l) => l.trim())
       .filter(Boolean);
     if (lines.length === 0) return;
+    setSavingSchedule(true);
 
-    const added = lines.map((line, idx) => {
-      const parts = line.split('|').map((p) => p.trim());
-      let isoDate = '2027-09-01';
-      if (parts[0] && parts[0].includes('/')) {
-        const dateParts = parts[0].split('/');
-        if (dateParts[0] && dateParts[1] && dateParts[2]) {
-          isoDate =
-            dateParts[2].padStart(4, '20') +
-            '-' +
-            dateParts[1].padStart(2, '0') +
-            '-' +
-            dateParts[0].padStart(2, '0');
+    try {
+      const promises = lines.map((line, idx) => {
+        const parts = line.split('|').map((p) => p.trim());
+        let isoDate = '2027-09-01';
+        if (parts[0] && parts[0].includes('/')) {
+          const dateParts = parts[0].split('/');
+          if (dateParts[0] && dateParts[1] && dateParts[2]) {
+            isoDate =
+              dateParts[2].padStart(4, '20') +
+              '-' +
+              dateParts[1].padStart(2, '0') +
+              '-' +
+              dateParts[0].padStart(2, '0');
+          }
         }
-      }
-      const titleText = parts[3] || 'שיעור קורס';
-      const locText = parts[5] || '';
-      const isZoomLine =
-        locText.toLowerCase().includes('zoom') ||
-        locText.includes('זום') ||
-        titleText.includes('זום');
-      const zoomLink = parts[6] || (locText.startsWith('http') ? locText : '');
-      return {
-        id: 'bulk-' + Date.now() + '-' + idx,
-        year: scheduleYear,
-        date: isoDate,
-        dayName: parts[1] || 'שישי',
-        hours: parts[2] || '08:30-13:30',
-        type: isZoomLine ? 'zoom' : 'course',
-        shortLabel: (isZoomLine ? 'זום: ' : '') + titleText.slice(0, 14),
-        title: titleText,
-        lecturer: parts[4] || '',
-        location: isZoomLine && !locText ? 'Zoom (אונליין)' : locText,
-        zoomUrl: zoomLink,
-        note: '',
-      };
-    });
-
-    setScheduleItems((prev) => [...prev, ...added]);
-    setIsScheduleModalOpen(false);
+        const titleText = parts[3] || 'שיעור קורס';
+        const locText = parts[5] || '';
+        const isZoomLine =
+          locText.toLowerCase().includes('zoom') ||
+          locText.includes('זום') ||
+          titleText.includes('זום');
+        const docId = 'bulk-' + Date.now() + '-' + idx;
+        const payload = {
+          id: docId,
+          year: scheduleYear,
+          date: isoDate,
+          dayName: parts[1] || 'שישי',
+          hours: parts[2] || '08:30-13:30',
+          type: isZoomLine ? 'zoom' : 'course',
+          shortLabel: titleText.slice(0, 18),
+          title: titleText,
+          lecturer: parts[4] || '',
+          location: isZoomLine ? locText || 'Zoom (מקוון)' : locText,
+          zoomUrl: parts[6] || '',
+          note: '',
+          sessionNum: '',
+        };
+        return setDoc(doc(db, 'ayanot_schedule', docId), payload);
+      });
+      await Promise.all(promises);
+      setIsScheduleModalOpen(false);
+    } catch (err) {
+      console.error('Error bulk importing sessions:', err);
+      alert('שגיאה בייבוא המפגשים לענן. ודאי שעדכנת את ה-Rules ב-Firebase Console עבור ayanot_schedule.');
+    } finally {
+      setSavingSchedule(false);
+    }
   };
 
   const handleDownloadICS = (session) => {
-    downloadICSFile(session);
+    openGoogleCalendar(session);
     setDownloadedId(session.id);
     setTimeout(() => setDownloadedId(null), 2000);
   };
@@ -923,7 +967,7 @@ export default function App() {
                       המפגש הקרוב ביומן
                     </span>
                     {nextUpcomingSession.type === 'zoom' && (
-                      <span className="text-[11px] font-bold bg-sky-400/30 border border-sky-200/40 px-2.5 py-0.5 rounded-full inline-flex items-center gap-1">
+                      <span className="text-[11px] font-bold bg-sky-500/30 border border-sky-300/40 px-2.5 py-0.5 rounded-full inline-flex items-center gap-1">
                         <Video className="w-3 h-3" />
                         מפגש זום
                       </span>
@@ -957,7 +1001,7 @@ export default function App() {
                       href={nextUpcomingSession.zoomUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1.5 bg-sky-400 hover:bg-sky-300 text-slate-900 px-3.5 py-2 rounded-xl text-xs font-bold shadow-2xs transition-colors"
+                      className="inline-flex items-center gap-1.5 bg-sky-500 hover:bg-sky-600 text-white px-3.5 py-2 rounded-xl text-xs font-bold shadow-2xs transition-colors"
                     >
                       <Video className="w-4 h-4" />
                       כניסה לזום
@@ -968,12 +1012,12 @@ export default function App() {
                     className="inline-flex items-center gap-1.5 bg-white text-[#274661] hover:bg-slate-100 px-3.5 py-2 rounded-xl text-xs font-bold shadow-2xs transition-colors"
                   >
                     <CalendarPlus className="w-4 h-4" />
-                    הוסף ליומן
+                    הוסף ליומן גוגל
                   </button>
                   <button
                     onClick={() => downloadFullSyllabusICS(scheduleItems.filter((i) => i.year === scheduleYear))}
                     className="inline-flex items-center gap-1.5 bg-white/15 hover:bg-white/25 text-white px-3.5 py-2 rounded-xl text-xs font-semibold transition-colors"
-                    title="הורדת כל תאריכי השנה ליומן האישי"
+                    title="הורדת קובץ ICS עם כל תאריכי השנה"
                   >
                     <Download className="w-4 h-4" />
                     כל השנה
@@ -983,14 +1027,14 @@ export default function App() {
             )}
 
             <section className="bg-white/95 rounded-3xl border border-[#D4DFEA] p-3.5 sm:p-4 shadow-[0_4px_20px_rgba(35,42,38,0.04)] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div className="flex flex-wrap items-center gap-1.5">
+              <div className="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0 no-scrollbar">
                 <span className="text-xs font-semibold text-[#5E6A64] shrink-0">שנה:</span>
                 {Object.keys(YEARS_AND_COURSES).map((yr) => (
                   <button
                     key={yr}
                     onClick={() => setScheduleYear(yr)}
                     className={
-                      'px-3 py-1.5 rounded-xl text-xs font-semibold transition-all ' +
+                      'px-3 py-1.5 rounded-xl text-xs font-semibold shrink-0 transition-all ' +
                       (scheduleYear === yr
                         ? 'bg-[#355C7D] text-white shadow-2xs'
                         : 'bg-[#EEF3F8] text-[#3B4D5E] hover:bg-[#E0E9F2]')
@@ -1034,7 +1078,7 @@ export default function App() {
                   className="inline-flex items-center gap-1 text-xs font-bold text-[#355C7D] bg-[#EEF3F8] hover:bg-[#DFE8F1] px-3 py-2 rounded-xl transition-colors"
                 >
                   <Upload className="w-3.5 h-3.5" />
-                  הוספה / עריכה
+                  ייבוא / עריכה
                 </button>
               </div>
             </section>
@@ -1054,7 +1098,7 @@ export default function App() {
                       className="text-xs font-bold text-[#355C7D] hover:underline inline-flex items-center gap-1"
                     >
                       <Plus className="w-3.5 h-3.5" />
-                      הוספת אירוע / זום לתאריך זה
+                      הוספת אירוע לתאריך זה
                     </button>
                   </div>
 
@@ -1076,7 +1120,7 @@ export default function App() {
                         const cardStyle = isFree
                           ? 'bg-slate-50 border-slate-200 border-r-slate-400'
                           : isZoom
-                          ? 'bg-sky-50/80 border-sky-200 border-r-sky-500'
+                          ? 'bg-sky-50/75 border-sky-200 border-r-sky-600'
                           : isMakeup
                           ? 'bg-amber-50/70 border-amber-200 border-r-amber-500'
                           : isEvent
@@ -1141,19 +1185,8 @@ export default function App() {
                                   </span>
                                 )}
                                 {ev.location && (
-                                  <span
-                                    className={
-                                      'inline-flex items-center gap-1 font-semibold bg-white px-2 py-0.5 rounded-md border ' +
-                                      (isZoom
-                                        ? 'text-sky-700 border-sky-200'
-                                        : 'text-[#1F6F5B] border-[#D4E6DF]')
-                                    }
-                                  >
-                                    {isZoom ? (
-                                      <Video className="w-3.5 h-3.5" />
-                                    ) : (
-                                      <MapPin className="w-3.5 h-3.5" />
-                                    )}
+                                  <span className="inline-flex items-center gap-1 font-semibold text-[#1F6F5B] bg-white px-2 py-0.5 rounded-md border border-[#D4E6DF]">
+                                    <MapPin className="w-3.5 h-3.5" />
                                     {ev.location}
                                   </span>
                                 )}
@@ -1186,7 +1219,7 @@ export default function App() {
                                   className="inline-flex items-center gap-1.5 text-xs font-bold text-white bg-[#355C7D] hover:bg-[#2A4964] px-3.5 py-2 rounded-xl"
                                 >
                                   <CalendarPlus className="w-3.5 h-3.5" />
-                                  {downloadedId === ev.id ? 'נשמר ליומן' : 'הוסף ליומן'}
+                                  {downloadedId === ev.id ? 'נפתח ביומן גוגל' : 'הוסף ליומן'}
                                 </button>
                               )}
                             </div>
@@ -1252,7 +1285,7 @@ export default function App() {
                       שיעור קורס
                     </span>
                     <span className="inline-flex items-center gap-1.5">
-                      <span className="w-2.5 h-2.5 rounded-full bg-sky-500" />
+                      <span className="w-2.5 h-2.5 rounded-full bg-sky-600" />
                       מפגש זום
                     </span>
                     <span className="inline-flex items-center gap-1.5">
@@ -1322,7 +1355,7 @@ export default function App() {
                       let badgeClass = 'bg-slate-200 text-slate-700';
                       if (primaryEvent) {
                         if (primaryEvent.type === 'course') badgeClass = 'bg-[#1F6F5B] text-white';
-                        else if (primaryEvent.type === 'zoom') badgeClass = 'bg-sky-500 text-white';
+                        else if (primaryEvent.type === 'zoom') badgeClass = 'bg-sky-600 text-white';
                         else if (primaryEvent.type === 'event') badgeClass = 'bg-indigo-600 text-white';
                         else if (primaryEvent.type === 'makeup') badgeClass = 'bg-amber-500 text-white';
                       }
@@ -1385,7 +1418,7 @@ export default function App() {
                       type="text"
                       value={scheduleSearch}
                       onChange={(e) => setScheduleSearch(e.target.value)}
-                      placeholder="חיפוש לפי קורס, מרצה, תאריך (למשל 23/04), זום או מיקום..."
+                      placeholder="חיפוש לפי קורס, מרצה, תאריך (למשל 23/04), או מיקום..."
                       className="w-full bg-[#F9FBFA] border border-[#DCE4E0] rounded-2xl pr-10 pl-4 py-2 text-sm focus:outline-none focus:border-[#355C7D]"
                     />
                   </div>
@@ -1417,9 +1450,9 @@ export default function App() {
                 <div className="space-y-2.5">
                   {listScheduleItems.map((session) => {
                     const isFree = session.type === 'free';
-                    const isZoom = session.type === 'zoom';
                     const isMakeup = session.type === 'makeup';
                     const isEvent = session.type === 'event';
+                    const isZoom = session.type === 'zoom';
                     const isPast = session.date < todayIso;
 
                     const cardStyle = isPast
@@ -1427,7 +1460,7 @@ export default function App() {
                       : isFree
                       ? 'bg-slate-50 border-slate-200 border-r-slate-400'
                       : isZoom
-                      ? 'bg-sky-50/70 border-sky-200 border-r-sky-500'
+                      ? 'bg-sky-50/70 border-sky-200 border-r-sky-600'
                       : isMakeup
                       ? 'bg-amber-50/60 border-amber-200 border-r-amber-500'
                       : isEvent
@@ -1482,11 +1515,11 @@ export default function App() {
                                     'text-[11px] font-bold px-2 py-0.5 rounded-full inline-flex items-center gap-1 ' +
                                     (isPast
                                       ? 'bg-slate-200/80 text-slate-500'
-                                      : 'bg-sky-100 text-sky-800')
+                                      : 'bg-sky-100 text-sky-900')
                                   }
                                 >
                                   <Video className="w-3 h-3" />
-                                  זום
+                                  מפגש זום
                                 </span>
                               )}
                               <span
@@ -1529,11 +1562,7 @@ export default function App() {
                                 <span
                                   className={
                                     'font-semibold ' +
-                                    (isPast
-                                      ? 'text-slate-500'
-                                      : isZoom
-                                      ? 'text-sky-700'
-                                      : 'text-[#1F6F5B]')
+                                    (isPast ? 'text-slate-500' : 'text-[#1F6F5B]')
                                   }
                                 >
                                   • {session.location}
@@ -1544,16 +1573,16 @@ export default function App() {
                         </div>
 
                         {!isFree && !isPast && (
-                          <div className="flex items-center gap-1.5 self-end sm:self-center shrink-0">
+                          <div className="self-end sm:self-center flex items-center gap-1.5 shrink-0">
                             {session.zoomUrl && (
                               <a
                                 href={session.zoomUrl}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="inline-flex items-center gap-1 text-xs font-bold text-white bg-sky-600 hover:bg-sky-700 px-3 py-1.5 rounded-xl"
+                                className="inline-flex items-center gap-1 text-xs font-bold text-white bg-sky-600 hover:bg-sky-700 px-3 py-1.5 rounded-xl shrink-0"
                               >
                                 <Video className="w-3.5 h-3.5" />
-                                כניסה
+                                לזום
                               </a>
                             )}
                             <button
@@ -1607,14 +1636,14 @@ export default function App() {
 
               {activeSpace === 'library' ? (
                 <>
-                  <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+                  <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 pb-1">
                     <span className="text-xs font-semibold text-[#5E6A64] shrink-0">שנה:</span>
                     {Object.keys(YEARS_AND_COURSES).map((year) => (
                       <button
                         key={year}
                         onClick={() => handleYearChange(year)}
                         className={
-                          'px-2.5 sm:px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all ' +
+                          'px-3 py-1.5 sm:px-3.5 rounded-xl text-xs font-semibold transition-all ' +
                           (selectedYear === year
                             ? 'bg-[#1F6F5B] text-white shadow-2xs'
                             : 'bg-[#EEF4F1] text-[#3E4C46] hover:bg-[#DFECE6]')
@@ -1626,7 +1655,7 @@ export default function App() {
                     <button
                       onClick={() => handleYearChange('all')}
                       className={
-                        'px-2.5 sm:px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all ' +
+                        'px-3 py-1.5 sm:px-3.5 rounded-xl text-xs font-semibold transition-all ' +
                         (selectedYear === 'all'
                           ? 'bg-[#1F6F5B] text-white shadow-2xs'
                           : 'bg-[#EEF4F1] text-[#3E4C46] hover:bg-[#DFECE6]')
@@ -1675,7 +1704,7 @@ export default function App() {
                           key={cat.id}
                           onClick={() => setSelectedCategory(cat.id)}
                           className={
-                            'flex items-center gap-1.5 px-3 sm:px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all ' +
+                            'flex items-center gap-1.5 px-3 py-1.5 sm:px-3.5 rounded-xl text-xs font-semibold transition-all ' +
                             (selectedCategory === cat.id
                               ? 'bg-[#1F6F5B] text-white shadow-2xs'
                               : 'text-[#4F5D57] bg-[#F5F8F7] hover:bg-[#EBF1EE]')
@@ -2070,7 +2099,7 @@ export default function App() {
                   }
                 >
                   <Plus className="w-4 h-4" />
-                  מפגש בודד / זום
+                  מפגש בודד / עדכון
                 </button>
                 <button
                   type="button"
@@ -2092,7 +2121,7 @@ export default function App() {
               <form onSubmit={handleSaveSingleSession} className="space-y-3.5">
                 <div>
                   <label className="block text-xs font-bold text-[#49524D] mb-1">סוג יום</label>
-                  <div className="grid grid-cols-3 sm:grid-cols-5 gap-1.5">
+                  <div className="grid grid-cols-2 sm:grid-cols-5 gap-1.5">
                     {[
                       { id: 'course', label: 'שיעור קורס' },
                       { id: 'zoom', label: 'מפגש זום' },
@@ -2105,15 +2134,14 @@ export default function App() {
                         type="button"
                         onClick={() => setSType(t.id)}
                         className={
-                          'py-2 px-1.5 rounded-xl text-xs font-semibold border inline-flex items-center justify-center gap-1 ' +
+                          'py-2 px-1.5 rounded-xl text-xs font-semibold border ' +
                           (sType === t.id
                             ? t.id === 'zoom'
-                              ? 'bg-sky-100 border-sky-500 text-sky-900'
+                              ? 'bg-sky-100 border-sky-600 text-sky-900'
                               : 'bg-[#E6EEF5] border-[#355C7D] text-[#274661]'
                             : 'bg-[#F9FBFA] border-[#DCE4E0] text-[#4F5D57]')
                         }
                       >
-                        {t.id === 'zoom' && <Video className="w-3 h-3" />}
                         {t.label}
                       </button>
                     ))}
@@ -2167,34 +2195,14 @@ export default function App() {
                     required
                     value={sTitle}
                     onChange={(e) => setSTitle(e.target.value)}
-                    placeholder={
-                      sType === 'zoom'
-                        ? 'למשל: מפגש תרגול / הדרכה בזום'
-                        : 'למשל: התמקדות + התמקדות ככלי טיפולי'
-                    }
+                    placeholder="למשל: התמקדות + התמקדות ככלי טיפולי"
                     className="w-full bg-[#F9FBFA] border border-[#DCE4E0] rounded-xl px-3.5 py-2 text-sm"
                   />
                 </div>
 
-                {(sType === 'zoom' || sZoomUrl) && (
-                  <div>
-                    <label className="block text-xs font-bold text-sky-800 mb-1">
-                      קישור למפגש זום (אופציונלי)
-                    </label>
-                    <input
-                      type="url"
-                      dir="ltr"
-                      value={sZoomUrl}
-                      onChange={(e) => setSZoomUrl(e.target.value)}
-                      placeholder="https://zoom.us/j/..."
-                      className="w-full bg-sky-50/60 border border-sky-200 rounded-xl px-3.5 py-2 text-sm text-left"
-                    />
-                  </div>
-                )}
-
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-xs font-bold text-[#49524D] mb-1">מרצה / מנחה</label>
+                    <label className="block text-xs font-bold text-[#49524D] mb-1">מרצה</label>
                     <input
                       type="text"
                       value={sLecturer}
@@ -2211,14 +2219,24 @@ export default function App() {
                       type="text"
                       value={sLocation}
                       onChange={(e) => setSLocation(e.target.value)}
-                      placeholder={
-                        sType === 'zoom'
-                          ? 'Zoom (אונליין)'
-                          : 'למשל: ספריה / אולם ויצמן'
-                      }
+                      placeholder={sType === 'zoom' ? 'Zoom (מקוון)' : 'למשל: ספריה / אולם ויצמן'}
                       className="w-full bg-[#F9FBFA] border border-[#DCE4E0] rounded-xl px-3.5 py-2 text-sm"
                     />
                   </div>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-[#49524D] mb-1">
+                    קישור לזום (אופציונלי)
+                  </label>
+                  <input
+                    type="url"
+                    dir="ltr"
+                    value={sZoomUrl}
+                    onChange={(e) => setSZoomUrl(e.target.value)}
+                    placeholder="https://zoom.us/j/..."
+                    className="w-full bg-[#F9FBFA] border border-[#DCE4E0] rounded-xl px-3.5 py-2 text-sm text-left"
+                  />
                 </div>
 
                 <div>
@@ -2234,14 +2252,14 @@ export default function App() {
 
                 <button
                   type="submit"
-                  className={
-                    'w-full text-white py-3 rounded-xl text-sm font-bold shadow-sm ' +
-                    (sType === 'zoom'
-                      ? 'bg-sky-600 hover:bg-sky-700'
-                      : 'bg-[#355C7D] hover:bg-[#2A4964]')
-                  }
+                  disabled={savingSchedule}
+                  className="w-full disabled:opacity-50 bg-[#355C7D] hover:bg-[#2A4964] text-white py-3 rounded-xl text-sm font-bold shadow-sm"
                 >
-                  {editingSession ? 'שמירת שינויים' : 'הוספה ללוח השנה'}
+                  {savingSchedule
+                    ? 'שומר בענן...'
+                    : editingSession
+                    ? 'שמירת שינויים בענן'
+                    : 'הוספה ללוח השנה'}
                 </button>
               </form>
             ) : (
@@ -2249,13 +2267,13 @@ export default function App() {
                 <div className="bg-[#F2F6FA] border border-[#D4DFEA] rounded-2xl p-3 text-xs text-[#3B4D5E] space-y-1.5">
                   <p className="font-bold text-[#355C7D]">איך מייבאים סילבוס חדש בשנה הבאה?</p>
                   <p>
-                    מדביקים כאן רשימת שורות בפורמט אחיד (כל מפגש בשורה נפרדת, אפשר להוסיף קישור לזום בסוף):
+                    מדביקים כאן רשימת שורות בפורמט אחיד (ניתן להוסיף קישור זום בעמודה השביעית):
                   </p>
                   <div
                     className="bg-white p-2 rounded-lg text-[11px] text-[#232A26] border border-[#DCE5EE] font-mono"
                     dir="ltr"
                   >
-                    22/10/2027 | שישי | 08:30-13:30 | שם הקורס | שם המרצה | כיתה או זום | https://zoom.us/j/...
+                    22/10/2027 | שישי | 08:30-13:30 | שם הקורס | שם המרצה | כיתה או Zoom | קישור זום
                   </div>
                 </div>
 
@@ -2265,16 +2283,17 @@ export default function App() {
                   value={bulkImportText}
                   onChange={(e) => setBulkImportText(e.target.value)}
                   placeholder={
-                    '22/10/2027 | שישי | 08:30-13:30 | פסיכופתולוגיה | ד"ר כהן | אולם ויצמן\n29/10/2027 | שישי | 08:30-13:30 | תרגול זום | ד"ר כהן | זום | https://zoom.us/j/123456'
+                    '22/10/2027 | שישי | 08:30-13:30 | פסיכופתולוגיה | ד"ר כהן | אולם ויצמן\n29/10/2027 | שישי | 08:30-13:30 | מפגש זום | ד"ר כהן | Zoom | https://zoom.us/j/123456'
                   }
                   className="w-full bg-[#F9FBFA] border border-[#DCE4E0] rounded-xl p-3 text-xs leading-relaxed"
                 />
 
                 <button
                   type="submit"
-                  className="w-full bg-[#355C7D] hover:bg-[#2A4964] text-white py-3 rounded-xl text-sm font-bold shadow-sm"
+                  disabled={savingSchedule}
+                  className="w-full disabled:opacity-50 bg-[#355C7D] hover:bg-[#2A4964] text-white py-3 rounded-xl text-sm font-bold shadow-sm"
                 >
-                  ייבוא מפגשים ל-{scheduleYear}
+                  {savingSchedule ? 'מייבא לענן...' : 'ייבוא מפגשים ל-' + scheduleYear}
                 </button>
               </form>
             )}
